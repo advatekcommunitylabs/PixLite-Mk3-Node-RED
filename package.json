@@ -1,0 +1,76 @@
+{
+    "name": "@advatek-community-labs/node-red-pixlite-mk3",
+    "version": "1.2.1",
+    "description": "Community implementation of PixLite Mk3 control, monitoring, file transfer and discovery for Node-RED.",
+    "license": "MIT",
+    "author": "Advatek Community Labs contributors.",
+    "keywords": [
+        "node-red",
+        "advatek",
+        "pixlite",
+        "showtime"
+    ],
+    "publishConfig": {
+        "access": "public",
+        "tag": "latest",
+        "registry": "https://registry.npmjs.org/"
+    },
+    "engines": {
+        "node": "^22.9.0 || ^24.18.0"
+    },
+    "node-red": {
+        "version": "^4.0.0 || 5.0.9",
+        "nodes": {
+            "pixlite": "nodes/pixlite.js"
+        }
+    },
+    "files": [
+        "nodes/",
+        "lib/",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE",
+        "docs/USAGE.md",
+        "docs/HTTPS-PROFILE.md",
+        "examples/",
+        "docs/GETTING-STARTED.md",
+        "docs/EXAMPLES.md"
+    ],
+    "scripts": {
+        "pretest": "node scripts/prepare-test-tls.js",
+        "test": "mocha --timeout 5000 test/*_spec.js",
+        "check": "node scripts/check.js",
+        "check:package": "node scripts/check-package.js",
+        "lint": "eslint lib nodes scripts test eslint.config.js --max-warnings=0",
+        "mock": "node scripts/mock-controller.js",
+        "package": "npm pack --ignore-scripts",
+        "review": "node scripts/review.js"
+    },
+    "devDependencies": {
+        "ajv": "8.20.0",
+        "eslint": "10.13.0",
+        "mocha": "12.0.3",
+        "node-red": "5.0.9",
+        "node-red-node-test-helper": "0.3.6"
+    },
+    "overrides": {
+        "node-red-node-test-helper@0.3.6": {
+            "body-parser": "1.20.9"
+        },
+        "@node-red/editor-api@5.0.9": {
+            "body-parser": "1.20.9",
+            "multer": "2.5.0"
+        },
+        "@node-red/nodes@5.0.9": {
+            "body-parser": "1.20.9",
+            "multer": "2.5.0"
+        }
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/advatekcommunitylabs/PixLite-Mk3-Node-RED.git"
+    },
+    "dependencies": {
+        "ws": "8.23.4"
+    }
+}

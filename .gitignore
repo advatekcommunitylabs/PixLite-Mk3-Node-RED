@@ -1,0 +1,11 @@
+node_modules/
+coverage/
+dist/
+*.tgz
+.env
+.env.*
+!.env.example
+.node-red/
+*.log
+*flows_cred.json
+.local/

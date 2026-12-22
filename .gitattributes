@@ -1,0 +1,12 @@
+* text=auto
+*.md text eol=lf
+LICENSE text eol=lf
+package.json text eol=lf
+*.js text eol=lf
+package-lock.json text eol=lf
+# Keep exported flows and icons byte-identical to the published assets.
+examples/**/*.json -text
+nodes/icons/*.svg -text
+nodes/pixlite.html text eol=lf
+# Preserve authenticated CA artifacts byte for byte.
+lib/certs/*.pem -text -diff

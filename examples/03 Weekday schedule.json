@@ -1,0 +1,192 @@
+[
+  {
+    "id": "pixlite-schedule",
+    "type": "tab",
+    "label": "03 Weekday schedule",
+    "disabled": false,
+    "info": "Configure your controller and playlist. Weekdays: start the playlist at 18:00 and select Live Data at 23:00, using the Node-RED host timezone. Review times before deploying."
+  },
+  {
+    "id": "pixlite-schedule-a4",
+    "type": "pixlite-controller",
+    "name": "PixLite A4-S Mk3",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "timeoutMs": 7000,
+    "expectedMac": ""
+  },
+  {
+    "id": "pixlite-schedule-note-2",
+    "type": "comment",
+    "z": "pixlite-schedule",
+    "name": "Enabled on import | Review controller and times before Deploy",
+    "info": "Configure your controller and playlist. Weekdays: start the playlist at 18:00 and select Live Data at 23:00, using the Node-RED host timezone. Review times before deploying.",
+    "x": 440,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "pixlite-schedule-note-3",
+    "type": "comment",
+    "z": "pixlite-schedule",
+    "name": "Weekdays: 18:00 Evening; 23:00 Live Data | runtime timezone",
+    "info": "This enabled flow runs weekday Inject schedules after deployment. There is no startup injection, interval repeat or missed-event catch-up. Timezone is the Node-RED runtime machine, not necessarily the browser. At 23:00, Live Data hands control to configured incoming data. Choose Blank in the closing node if after-hours operation requires dark outputs. Review controller triggers and other control sources when choosing installation schedules.",
+    "x": 440,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "pixlite-schedule-opening",
+    "type": "inject",
+    "z": "pixlite-schedule",
+    "name": "Weekdays 18:00",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "00 18 * * 1,2,3,4,5",
+    "x": 150,
+    "y": 220,
+    "wires": [
+      [
+        "pixlite-schedule-playlist"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-schedule-closing",
+    "type": "inject",
+    "z": "pixlite-schedule",
+    "name": "Weekdays 23:00",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "00 23 * * 1,2,3,4,5",
+    "x": 150,
+    "y": 340,
+    "wires": [
+      [
+        "pixlite-schedule-live"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-schedule-playlist",
+    "type": "pixlite-command",
+    "z": "pixlite-schedule",
+    "name": "",
+    "controller": "pixlite-schedule-a4",
+    "action": "playlist",
+    "file": "Evening.pl",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 410,
+    "y": 220,
+    "wires": [
+      [
+        "pixlite-schedule-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-schedule-live",
+    "type": "pixlite-command",
+    "z": "pixlite-schedule",
+    "name": "",
+    "controller": "pixlite-schedule-a4",
+    "action": "live",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 360,
+    "y": 340,
+    "wires": [
+      [
+        "pixlite-schedule-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-schedule-observe",
+    "type": "pixlite-read",
+    "z": "pixlite-schedule",
+    "name": "Observe playback",
+    "controller": "pixlite-schedule-a4",
+    "action": "status",
+    "x": 690,
+    "y": 280,
+    "wires": [
+      [
+        "pixlite-schedule-feedback"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-schedule-feedback",
+    "type": "debug",
+    "z": "pixlite-schedule",
+    "name": "Schedule feedback",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 970,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "pixlite-schedule-catch",
+    "type": "catch",
+    "z": "pixlite-schedule",
+    "name": "Report errors, do not retry",
+    "scope": [
+      "pixlite-schedule-playlist",
+      "pixlite-schedule-live",
+      "pixlite-schedule-observe"
+    ],
+    "uncaught": false,
+    "x": 410,
+    "y": 420,
+    "wires": [
+      [
+        "pixlite-schedule-errors"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-schedule-errors",
+    "type": "debug",
+    "z": "pixlite-schedule",
+    "name": "Errors and unknown outcomes",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 970,
+    "y": 420,
+    "wires": []
+  }
+]

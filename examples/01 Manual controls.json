@@ -1,0 +1,639 @@
+[
+  {
+    "id": "pixlite-manual",
+    "type": "tab",
+    "label": "01 Manual controls",
+    "disabled": false,
+    "info": "Configure your controller, choose scene and playlist names, then use the Inject buttons. Read status and media in the Debug sidebar."
+  },
+  {
+    "id": "pixlite-manual-a4",
+    "type": "pixlite-controller",
+    "name": "PixLite A4-S Mk3",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "timeoutMs": 7000,
+    "expectedMac": ""
+  },
+  {
+    "id": "pixlite-manual-note-2",
+    "type": "comment",
+    "z": "pixlite-manual",
+    "name": "Manual scene and show controls",
+    "info": "Configure your controller, choose scene and playlist names, then use the Inject buttons. Read status and media in the Debug sidebar.",
+    "x": 360,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "pixlite-manual-note-3",
+    "type": "comment",
+    "z": "pixlite-manual",
+    "name": "Start a playlist before Skip to previous scene or Skip to next scene",
+    "info": "Play resumes playback after Pause. Restart current scene starts the current scene again. Live Data, Blank and Freeze match the SHOWTime Dashboard modes. Blank is separate from Stop Transient Mode, which is not implemented here. Commands feed an explicit status read after acknowledgement. Catch never feeds a command.",
+    "x": 400,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "pixlite-manual-trigger-scene",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Play a Scene",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 150,
+    "y": 180,
+    "wires": [
+      [
+        "pixlite-manual-scene"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-scene",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "scene",
+    "file": "Welcome.scn",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 410,
+    "y": 180,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-playlist",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Play a Playlist",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 150,
+    "y": 240,
+    "wires": [
+      [
+        "pixlite-manual-playlist"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-playlist",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "playlist",
+    "file": "Evening.pl",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 410,
+    "y": 240,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-pause",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Pause",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 130,
+    "y": 300,
+    "wires": [
+      [
+        "pixlite-manual-pause"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-pause",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "pause",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 350,
+    "y": 300,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-resume",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Play",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 130,
+    "y": 360,
+    "wires": [
+      [
+        "pixlite-manual-resume"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-resume",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "resume",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 350,
+    "y": 360,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-restart",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Restart current scene",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 180,
+    "y": 420,
+    "wires": [
+      [
+        "pixlite-manual-restart"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-restart",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "restart",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 400,
+    "y": 420,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-previous",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Skip to previous scene",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 180,
+    "y": 480,
+    "wires": [
+      [
+        "pixlite-manual-previous"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-previous",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "previous",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 400,
+    "y": 480,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-next",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Skip to next scene",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 170,
+    "y": 540,
+    "wires": [
+      [
+        "pixlite-manual-next"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-next",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "next",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 390,
+    "y": 540,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-live",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Live Data",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 140,
+    "y": 600,
+    "wires": [
+      [
+        "pixlite-manual-live"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-live",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "live",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 360,
+    "y": 600,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-blank",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Blank",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 130,
+    "y": 660,
+    "wires": [
+      [
+        "pixlite-manual-blank"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-blank",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "blank",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 350,
+    "y": 660,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-freeze",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Freeze",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 130,
+    "y": 720,
+    "wires": [
+      [
+        "pixlite-manual-freeze"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-freeze",
+    "type": "pixlite-command",
+    "z": "pixlite-manual",
+    "name": "",
+    "controller": "pixlite-manual-a4",
+    "action": "freeze",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 360,
+    "y": 720,
+    "wires": [
+      [
+        "pixlite-manual-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-observe",
+    "type": "pixlite-read",
+    "z": "pixlite-manual",
+    "name": "Observe acknowledged command",
+    "controller": "pixlite-manual-a4",
+    "action": "status",
+    "x": 920,
+    "y": 440,
+    "wires": [
+      [
+        "pixlite-manual-feedback"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-feedback",
+    "type": "debug",
+    "z": "pixlite-manual",
+    "name": "A4 status",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 1500,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "pixlite-manual-trigger-status",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Read status",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 870,
+    "y": 540,
+    "wires": [
+      [
+        "pixlite-manual-status"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-status",
+    "type": "pixlite-read",
+    "z": "pixlite-manual",
+    "name": "Read status",
+    "controller": "pixlite-manual-a4",
+    "action": "status",
+    "x": 1170,
+    "y": 540,
+    "wires": [
+      [
+        "pixlite-manual-feedback"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-trigger-media",
+    "type": "inject",
+    "z": "pixlite-manual",
+    "name": "Read media",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 870,
+    "y": 640,
+    "wires": [
+      [
+        "pixlite-manual-media"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-media",
+    "type": "pixlite-read",
+    "z": "pixlite-manual",
+    "name": "Read scene and playlist names",
+    "controller": "pixlite-manual-a4",
+    "action": "media",
+    "x": 1190,
+    "y": 640,
+    "wires": [
+      [
+        "pixlite-manual-media-output"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-media-output",
+    "type": "debug",
+    "z": "pixlite-manual",
+    "name": "Available media",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 1520,
+    "y": 640,
+    "wires": []
+  },
+  {
+    "id": "pixlite-manual-catch",
+    "type": "catch",
+    "z": "pixlite-manual",
+    "name": "Report errors, do not retry",
+    "scope": [
+      "pixlite-manual-scene",
+      "pixlite-manual-playlist",
+      "pixlite-manual-pause",
+      "pixlite-manual-resume",
+      "pixlite-manual-restart",
+      "pixlite-manual-previous",
+      "pixlite-manual-next",
+      "pixlite-manual-live",
+      "pixlite-manual-blank",
+      "pixlite-manual-freeze",
+      "pixlite-manual-observe",
+      "pixlite-manual-status",
+      "pixlite-manual-media"
+    ],
+    "uncaught": false,
+    "x": 890,
+    "y": 740,
+    "wires": [
+      [
+        "pixlite-manual-errors"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-manual-errors",
+    "type": "debug",
+    "z": "pixlite-manual",
+    "name": "Errors and unknown outcomes",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 1570,
+    "y": 740,
+    "wires": []
+  }
+]

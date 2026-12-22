@@ -1,0 +1,221 @@
+[
+  {
+    "id": "pixlite-sensor",
+    "type": "tab",
+    "label": "02 Sensor input",
+    "disabled": false,
+    "info": "Configure your controller and scene name. Boolean true plays the scene; false pauses playback. Replace the Inject buttons with your sensor input."
+  },
+  {
+    "id": "pixlite-sensor-a4",
+    "type": "pixlite-controller",
+    "name": "PixLite A4-S Mk3",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "timeoutMs": 7000,
+    "expectedMac": ""
+  },
+  {
+    "id": "pixlite-sensor-note-2",
+    "type": "comment",
+    "z": "pixlite-sensor",
+    "name": "Boolean occupancy input",
+    "info": "Configure your controller and scene name. Boolean true plays the scene; false pauses playback. Replace the Inject buttons with your sensor input.",
+    "x": 230,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "pixlite-sensor-note-3",
+    "type": "comment",
+    "z": "pixlite-sensor",
+    "name": "True plays Welcome; false pauses current playback",
+    "info": "Only booleans pass the Switch. Repeated true inputs request the scene again; repeated false inputs request Pause again. Each boolean input requests one playback command. Choose Blank for the false branch if vacancy requires dark outputs. If adding change detection or debounce, handle rejected or unknown outcomes before treating a state as applied. Rapid changes can be rejected as busy; no command is queued or retried.",
+    "x": 230,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "pixlite-sensor-occupied",
+    "type": "inject",
+    "z": "pixlite-sensor",
+    "name": "Occupied (true)",
+    "props": [
+      {
+        "p": "payload",
+        "v": "true",
+        "vt": "bool"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 140,
+    "y": 220,
+    "wires": [
+      [
+        "pixlite-sensor-boolean"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-sensor-vacant",
+    "type": "inject",
+    "z": "pixlite-sensor",
+    "name": "Vacant (false)",
+    "props": [
+      {
+        "p": "payload",
+        "v": "false",
+        "vt": "bool"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 130,
+    "y": 300,
+    "wires": [
+      [
+        "pixlite-sensor-boolean"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-sensor-boolean",
+    "type": "switch",
+    "z": "pixlite-sensor",
+    "name": "Boolean true / false only",
+    "property": "payload",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "true"
+      },
+      {
+        "t": "false"
+      }
+    ],
+    "checkall": "false",
+    "repair": false,
+    "outputs": 2,
+    "x": 390,
+    "y": 260,
+    "wires": [
+      [
+        "pixlite-sensor-scene"
+      ],
+      [
+        "pixlite-sensor-pause"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-sensor-scene",
+    "type": "pixlite-command",
+    "z": "pixlite-sensor",
+    "name": "",
+    "controller": "pixlite-sensor-a4",
+    "action": "scene",
+    "file": "Welcome.scn",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 690,
+    "y": 240,
+    "wires": [
+      [
+        "pixlite-sensor-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-sensor-pause",
+    "type": "pixlite-command",
+    "z": "pixlite-sensor",
+    "name": "",
+    "controller": "pixlite-sensor-a4",
+    "action": "pause",
+    "file": "",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 690,
+    "y": 320,
+    "wires": [
+      [
+        "pixlite-sensor-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-sensor-observe",
+    "type": "pixlite-read",
+    "z": "pixlite-sensor",
+    "name": "Observe playback",
+    "controller": "pixlite-sensor-a4",
+    "action": "status",
+    "x": 950,
+    "y": 240,
+    "wires": [
+      [
+        "pixlite-sensor-feedback"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-sensor-feedback",
+    "type": "debug",
+    "z": "pixlite-sensor",
+    "name": "Sensor feedback",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 1190,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "pixlite-sensor-catch",
+    "type": "catch",
+    "z": "pixlite-sensor",
+    "name": "Report errors, do not retry",
+    "scope": [
+      "pixlite-sensor-scene",
+      "pixlite-sensor-pause",
+      "pixlite-sensor-observe"
+    ],
+    "uncaught": false,
+    "x": 390,
+    "y": 440,
+    "wires": [
+      [
+        "pixlite-sensor-errors"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-sensor-errors",
+    "type": "debug",
+    "z": "pixlite-sensor",
+    "name": "Errors and unknown outcomes",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 1230,
+    "y": 440,
+    "wires": []
+  }
+]

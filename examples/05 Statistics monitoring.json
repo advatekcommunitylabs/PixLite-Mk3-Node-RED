@@ -1,0 +1,257 @@
+[
+  {
+    "id": "pixlite-stats",
+    "type": "tab",
+    "label": "05 Statistics monitoring",
+    "disabled": false,
+    "info": "Read-only statistics and temperature change monitoring. Configure one controller, then press Read statistics. No startup or periodic requests. Set TEMPERATURE_LIMIT_C in the flow tab. The 30-second Trigger detects missing observations, not sensor sample age. Use one copy per controller.",
+    "env": [
+      {
+        "name": "TEMPERATURE_LIMIT_C",
+        "value": "60",
+        "type": "num"
+      }
+    ]
+  },
+  {
+    "id": "pixlite-stats-controller",
+    "type": "pixlite-controller",
+    "name": "PixLite controller",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "timeoutMs": 7000,
+    "expectedMac": ""
+  },
+  {
+    "id": "pixlite-stats-note",
+    "type": "comment",
+    "z": "pixlite-stats",
+    "x": 260,
+    "y": 60,
+    "name": "Configure controller; read statistics on demand",
+    "info": "TEMPERATURE_LIMIT_C is an example threshold, not a manufacturer temperature limit. Change it in the flow tab. Missing temperature is not reported, never zero; missing data alone does not prove an unsupported sensor. Errors are unavailable. Last-reported values are retained separately and never used as current readings. A successful read does not prove a new temperature sample.",
+    "wires": []
+  },
+  {
+    "id": "pixlite-stats-inject",
+    "type": "inject",
+    "z": "pixlite-stats",
+    "x": 160,
+    "y": 140,
+    "name": "Read statistics",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "wires": [
+      [
+        "pixlite-stats-read"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-stats-read",
+    "type": "pixlite-read",
+    "z": "pixlite-stats",
+    "x": 410,
+    "y": 140,
+    "name": "Read controller statistics",
+    "controller": "pixlite-stats-controller",
+    "action": "statistics",
+    "wires": [
+      [
+        "pixlite-stats-raw",
+        "pixlite-stats-temperature",
+        "pixlite-stats-stale"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-stats-raw",
+    "type": "debug",
+    "z": "pixlite-stats",
+    "x": 750,
+    "y": 100,
+    "name": "All reported statistics",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "wires": []
+  },
+  {
+    "id": "pixlite-stats-stale",
+    "type": "trigger",
+    "z": "pixlite-stats",
+    "x": 430,
+    "y": 240,
+    "name": "No observation for 30 seconds",
+    "op1": "",
+    "op1type": "nul",
+    "op2": "{\"monitoringStale\":true}",
+    "op2type": "json",
+    "duration": "30",
+    "units": "s",
+    "extend": true,
+    "overrideDelay": false,
+    "reset": "",
+    "bytopic": "all",
+    "outputs": 1,
+    "wires": [
+      [
+        "pixlite-stats-temperature"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-stats-temperature",
+    "type": "function",
+    "z": "pixlite-stats",
+    "x": 750,
+    "y": 240,
+    "name": "Temperature threshold and quality",
+    "func": "if (msg.error && msg.pixlite?.action === \"capabilities\") return null;\nconst setting = env.get(\"TEMPERATURE_LIMIT_C\");\nconst threshold = typeof setting === \"string\" && setting.trim() !== \"\" ? Number(setting) : setting;\nif (typeof threshold !== \"number\" || !Number.isFinite(threshold)) {\n    node.error(\"TEMPERATURE_LIMIT_C must be a finite number\", msg);\n    return null;\n}\nconst lastReported = context.get(\"lastReported\") || null;\nlet monitoring;\nif (msg.error) {\n    monitoring = { state: \"unavailable\", reason: msg.pixlite?.code || \"read_failed\" };\n} else if (msg.payload?.monitoringStale === true) {\n    monitoring = { state: \"stale\" };\n} else {\n    const observedAt = msg.pixlite?.observedAt;\n    const age = Date.now() - Date.parse(observedAt);\n    const value = msg.payload?.dev?.temp?.current;\n    if (!Number.isFinite(age) || age < 0 || age >= 30000) {\n        monitoring = { state: \"stale\" };\n    } else if (value === undefined || value === null) {\n        monitoring = { state: \"not_reported\", observedAt };\n    } else if (typeof value !== \"number\" || !Number.isFinite(value)) {\n        monitoring = { state: \"unavailable\", reason: \"invalid_temperature\", observedAt };\n    } else {\n        monitoring = { state: value > threshold ? \"above\" : \"normal\",\n            value, observedAt, sampleTime: null };\n        context.set(\"lastReported\", { value, observedAt, sampleTime: null });\n    }\n}\nmsg.topic = \"controller/temperature\";\nmsg.monitoring = { ...monitoring, unit: \"degC\", threshold,\n    lastReported: context.get(\"lastReported\") || lastReported };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "context.set(\"lastReported\", null);",
+    "finalize": "",
+    "libs": [],
+    "env": [],
+    "wires": [
+      [
+        "pixlite-stats-changes"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-stats-changes",
+    "type": "rbe",
+    "z": "pixlite-stats",
+    "x": 1050,
+    "y": 240,
+    "name": "Report state changes and recovery",
+    "func": "rbe",
+    "gap": "",
+    "start": "",
+    "inout": "out",
+    "septopics": true,
+    "property": "monitoring.state",
+    "topi": "topic",
+    "wires": [
+      [
+        "pixlite-stats-events"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-stats-events",
+    "type": "debug",
+    "z": "pixlite-stats",
+    "x": 1350,
+    "y": 240,
+    "name": "Temperature events and recovery",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "monitoring",
+    "targetType": "msg",
+    "wires": []
+  },
+  {
+    "id": "pixlite-stats-catch",
+    "type": "catch",
+    "z": "pixlite-stats",
+    "x": 430,
+    "y": 340,
+    "name": "Read errors",
+    "scope": [
+      "pixlite-stats-read",
+      "pixlite-stats-cap-read"
+    ],
+    "uncaught": false,
+    "wires": [
+      [
+        "pixlite-stats-temperature",
+        "pixlite-stats-errors"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-stats-errors",
+    "type": "debug",
+    "z": "pixlite-stats",
+    "x": 750,
+    "y": 340,
+    "name": "Read failure details",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "wires": []
+  },
+  {
+    "id": "pixlite-stats-cap-trigger",
+    "type": "inject",
+    "z": "pixlite-stats",
+    "x": 160,
+    "y": 440,
+    "name": "Read capabilities separately",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "once": false,
+    "repeat": "",
+    "crontab": "",
+    "wires": [
+      [
+        "pixlite-stats-cap-read"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-stats-cap-read",
+    "type": "pixlite-read",
+    "z": "pixlite-stats",
+    "x": 430,
+    "y": 440,
+    "name": "Read controller capabilities",
+    "controller": "pixlite-stats-controller",
+    "action": "capabilities",
+    "wires": [
+      [
+        "pixlite-stats-cap-output"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-stats-cap-output",
+    "type": "debug",
+    "z": "pixlite-stats",
+    "x": 750,
+    "y": 440,
+    "name": "Model capabilities and port counts",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "wires": []
+  }
+]

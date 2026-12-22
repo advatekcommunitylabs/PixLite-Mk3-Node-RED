@@ -1,0 +1,253 @@
+[
+  {
+    "id": "pixlite-transfer-example",
+    "type": "tab",
+    "label": "07 File transfer",
+    "disabled": false,
+    "info": "Set the Administrator password in the PixLite Management Interface. In the controller configuration, select Allow file uploads and enter the Administrator Password. Choose a source path and a unique destination filename. Upload and download are manual."
+  },
+  {
+    "id": "pixlite-transfer-controller",
+    "type": "pixlite-controller",
+    "name": "PixLite controller",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "expectedMac": "",
+    "timeoutMs": 7000
+  },
+  {
+    "id": "transfer-note",
+    "type": "comment",
+    "z": "pixlite-transfer-example",
+    "x": 520,
+    "y": 60,
+    "name": "Choose source, destination and controller before transfer",
+    "wires": [],
+    "info": "Read file supplies one Buffer. Progress and errors contain metadata, not file bytes. Use unique names because the controller API has no atomic create-if-absent operation."
+  },
+  {
+    "id": "transfer-upload-trigger",
+    "type": "inject",
+    "z": "pixlite-transfer-example",
+    "x": 120,
+    "y": 180,
+    "name": "Upload file",
+    "wires": [
+      [
+        "transfer-source"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload",
+        "v": "",
+        "vt": "date"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false
+  },
+  {
+    "id": "transfer-source",
+    "type": "file in",
+    "z": "pixlite-transfer-example",
+    "x": 340,
+    "y": 180,
+    "name": "Set absolute source path",
+    "wires": [
+      [
+        "transfer-upload"
+      ]
+    ],
+    "filename": "",
+    "filenameType": "str",
+    "format": "",
+    "chunk": false,
+    "sendError": true,
+    "encoding": "none",
+    "allProps": false
+  },
+  {
+    "id": "transfer-upload",
+    "type": "pixlite-transfer",
+    "z": "pixlite-transfer-example",
+    "x": 620,
+    "y": 180,
+    "name": "Upload unique file",
+    "wires": [
+      [
+        "transfer-result"
+      ],
+      [
+        "transfer-progress"
+      ]
+    ],
+    "controller": "pixlite-transfer-controller",
+    "action": "upload",
+    "file": "Deployment.scn",
+    "maxBytes": 16777216,
+    "timeoutMs": 120000
+  },
+  {
+    "id": "transfer-cancel",
+    "type": "inject",
+    "z": "pixlite-transfer-example",
+    "x": 360,
+    "y": 260,
+    "name": "Cancel this upload",
+    "wires": [
+      [
+        "transfer-upload"
+      ]
+    ],
+    "props": [
+      {
+        "p": "cancel",
+        "v": "true",
+        "vt": "bool"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false
+  },
+  {
+    "id": "transfer-download-trigger",
+    "type": "inject",
+    "z": "pixlite-transfer-example",
+    "x": 340,
+    "y": 380,
+    "name": "Download file",
+    "wires": [
+      [
+        "transfer-download"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload",
+        "v": "",
+        "vt": "date"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false
+  },
+  {
+    "id": "transfer-download",
+    "type": "pixlite-transfer",
+    "z": "pixlite-transfer-example",
+    "x": 620,
+    "y": 380,
+    "name": "Download existing file",
+    "wires": [
+      [
+        "transfer-download-result"
+      ],
+      [
+        "transfer-download-progress"
+      ]
+    ],
+    "controller": "pixlite-transfer-controller",
+    "action": "download",
+    "file": "Deployment.scn",
+    "maxBytes": 16777216,
+    "timeoutMs": 120000
+  },
+  {
+    "id": "transfer-errors",
+    "type": "catch",
+    "z": "pixlite-transfer-example",
+    "x": 620,
+    "y": 520,
+    "name": "Report errors; do not retry",
+    "wires": [
+      [
+        "transfer-error-out"
+      ]
+    ],
+    "scope": null,
+    "uncaught": false
+  },
+  {
+    "id": "transfer-result",
+    "type": "debug",
+    "z": "pixlite-transfer-example",
+    "x": 920,
+    "y": 140,
+    "name": "Verified upload",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "pixlite",
+    "targetType": "msg"
+  },
+  {
+    "id": "transfer-progress",
+    "type": "debug",
+    "z": "pixlite-transfer-example",
+    "x": 920,
+    "y": 220,
+    "name": "Upload progress",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "transfer-download-result",
+    "type": "debug",
+    "z": "pixlite-transfer-example",
+    "x": 940,
+    "y": 340,
+    "name": "Download metadata",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "pixlite",
+    "targetType": "msg"
+  },
+  {
+    "id": "transfer-download-progress",
+    "type": "debug",
+    "z": "pixlite-transfer-example",
+    "x": 940,
+    "y": 420,
+    "name": "Download progress",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "transfer-error-out",
+    "type": "debug",
+    "z": "pixlite-transfer-example",
+    "x": 940,
+    "y": 520,
+    "name": "Transfer errors",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "pixlite",
+    "targetType": "msg"
+  }
+]

@@ -1,0 +1,213 @@
+[
+  {
+    "id": "pixlite-multi",
+    "type": "tab",
+    "label": "04 Two controllers",
+    "disabled": false,
+    "info": "Configure two separate controllers and their content names. Run both sends one command to each, with separate status feedback."
+  },
+  {
+    "id": "pixlite-multi-a4",
+    "type": "pixlite-controller",
+    "name": "PixLite A4-S Mk3",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "timeoutMs": 7000,
+    "expectedMac": ""
+  },
+  {
+    "id": "pixlite-multi-e16",
+    "type": "pixlite-controller",
+    "name": "PixLite E16-S Mk3",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "timeoutMs": 7000,
+    "expectedMac": ""
+  },
+  {
+    "id": "pixlite-multi-note-3",
+    "type": "comment",
+    "z": "pixlite-multi",
+    "name": "Two independent controllers",
+    "info": "Configure two separate controllers and their content names. Run both sends one command to each, with separate status feedback.",
+    "x": 610,
+    "y": 75,
+    "wires": []
+  },
+  {
+    "id": "pixlite-multi-note-4",
+    "type": "comment",
+    "z": "pixlite-multi",
+    "name": "One input, separate operations and feedback",
+    "info": "A4 plays Welcome while E16 plays Evening. Each acknowledgement feeds its own status read. This is independent routing, not synchronised or atomic output. Each controller has its own busy lock. Catch reports failures without replay.",
+    "x": 610,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "pixlite-multi-run-both",
+    "type": "inject",
+    "z": "pixlite-multi",
+    "name": "Run both",
+    "props": [
+      {
+        "p": "payload",
+        "v": "{}",
+        "vt": "json"
+      }
+    ],
+    "once": false,
+    "onceDelay": 0.1,
+    "repeat": "",
+    "crontab": "",
+    "x": 140,
+    "y": 280,
+    "wires": [
+      [
+        "pixlite-multi-scene",
+        "pixlite-multi-playlist"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-multi-scene",
+    "type": "pixlite-command",
+    "z": "pixlite-multi",
+    "name": "A4: Play a Scene",
+    "controller": "pixlite-multi-a4",
+    "action": "scene",
+    "file": "Welcome.scn",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 410,
+    "y": 220,
+    "wires": [
+      [
+        "pixlite-multi-a4-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-multi-playlist",
+    "type": "pixlite-command",
+    "z": "pixlite-multi",
+    "name": "E16: Play a Playlist",
+    "controller": "pixlite-multi-e16",
+    "action": "playlist",
+    "file": "Evening.pl",
+    "count": 0,
+    "fadeMs": 500,
+    "usePayload": false,
+    "x": 410,
+    "y": 360,
+    "wires": [
+      [
+        "pixlite-multi-e16-observe"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-multi-a4-observe",
+    "type": "pixlite-read",
+    "z": "pixlite-multi",
+    "name": "Read A4 status",
+    "controller": "pixlite-multi-a4",
+    "action": "status",
+    "x": 660,
+    "y": 220,
+    "wires": [
+      [
+        "pixlite-multi-a4-output"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-multi-e16-observe",
+    "type": "pixlite-read",
+    "z": "pixlite-multi",
+    "name": "Read E16 status",
+    "controller": "pixlite-multi-e16",
+    "action": "status",
+    "x": 670,
+    "y": 360,
+    "wires": [
+      [
+        "pixlite-multi-e16-output"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-multi-a4-output",
+    "type": "debug",
+    "z": "pixlite-multi",
+    "name": "A4 feedback",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 910,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "pixlite-multi-e16-output",
+    "type": "debug",
+    "z": "pixlite-multi",
+    "name": "E16 feedback",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 920,
+    "y": 360,
+    "wires": []
+  },
+  {
+    "id": "pixlite-multi-catch",
+    "type": "catch",
+    "z": "pixlite-multi",
+    "name": "Report errors, do not retry",
+    "scope": [
+      "pixlite-multi-scene",
+      "pixlite-multi-playlist",
+      "pixlite-multi-a4-observe",
+      "pixlite-multi-e16-observe"
+    ],
+    "uncaught": false,
+    "x": 430,
+    "y": 480,
+    "wires": [
+      [
+        "pixlite-multi-errors"
+      ]
+    ]
+  },
+  {
+    "id": "pixlite-multi-errors",
+    "type": "debug",
+    "z": "pixlite-multi",
+    "name": "Errors and unknown outcomes",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "x": 970,
+    "y": 480,
+    "wires": []
+  }
+]

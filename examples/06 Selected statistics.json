@@ -1,0 +1,401 @@
+[
+  {
+    "id": "pixlite-typed",
+    "type": "tab",
+    "label": "06 Shared monitoring",
+    "disabled": false,
+    "info": "Configure the controller, then press Read controller. One collector feeds all readings. Polling is manual by default. The 60 C temperature condition is illustrative, not an Advatek limit."
+  },
+  {
+    "id": "pixlite-typed-controller",
+    "type": "pixlite-controller",
+    "name": "PixLite controller",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "expectedMac": "",
+    "timeoutMs": 7000
+  },
+  {
+    "id": "pixlite-typed-note",
+    "type": "comment",
+    "z": "pixlite-typed",
+    "x": 520,
+    "y": 40,
+    "name": "One collector, multiple readings",
+    "wires": [],
+    "info": "Select a port, bank or universe in each Read value node. Quality and health are separate. The input timeout flag is raw until its polarity is confirmed."
+  },
+  {
+    "id": "pixlite-typed-read",
+    "type": "inject",
+    "z": "pixlite-typed",
+    "x": 120,
+    "y": 300,
+    "name": "Read controller",
+    "wires": [
+      [
+        "pixlite-typed-poll"
+      ]
+    ],
+    "props": [
+      {
+        "p": "payload",
+        "v": "",
+        "vt": "date"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1
+  },
+  {
+    "id": "pixlite-typed-poll",
+    "type": "pixlite-statistics",
+    "z": "pixlite-typed",
+    "x": 320,
+    "y": 300,
+    "name": "Read statistics",
+    "wires": [
+      [
+        "pixlite-typed-value-temperature",
+        "pixlite-typed-value-outputCurrent",
+        "pixlite-typed-value-powerState",
+        "pixlite-typed-value-outputFrameRate",
+        "pixlite-typed-value-signalTimedOut",
+        "pixlite-typed-value-mode",
+        "pixlite-typed-value-storageAvailable"
+      ],
+      [
+        "pixlite-typed-collection"
+      ]
+    ],
+    "controller": "pixlite-typed-controller",
+    "polling": "manual",
+    "intervalMs": 5000
+  },
+  {
+    "id": "pixlite-typed-health",
+    "type": "pixlite-health",
+    "z": "pixlite-typed",
+    "x": 820,
+    "y": 120,
+    "name": "Example temperature condition",
+    "wires": [
+      [
+        "pixlite-typed-health-out"
+      ],
+      [
+        "pixlite-typed-alarm"
+      ]
+    ],
+    "comparison": "above",
+    "warning": "",
+    "error": "60",
+    "hysteresis": 2,
+    "sustainMs": 0,
+    "staleMs": 30000
+  },
+  {
+    "id": "pixlite-typed-health-out",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 1100,
+    "y": 100,
+    "name": "Temperature and health",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-alarm",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 1100,
+    "y": 160,
+    "name": "Temperature condition changes",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-value-temperature",
+    "type": "pixlite-value",
+    "z": "pixlite-typed",
+    "x": 560,
+    "y": 120,
+    "name": "CPU temperature",
+    "wires": [
+      [
+        "pixlite-typed-health"
+      ]
+    ],
+    "metric": "temperature",
+    "index": 1,
+    "protocol": "sACN",
+    "universe": "",
+    "units": "engineering",
+    "calculation": "value"
+  },
+  {
+    "id": "pixlite-typed-value-outputCurrent",
+    "type": "pixlite-value",
+    "z": "pixlite-typed",
+    "x": 560,
+    "y": 200,
+    "name": "Output 1 current",
+    "wires": [
+      [
+        "pixlite-typed-out"
+      ]
+    ],
+    "metric": "outputCurrent",
+    "index": 1,
+    "protocol": "sACN",
+    "universe": "",
+    "units": "engineering",
+    "calculation": "value"
+  },
+  {
+    "id": "pixlite-typed-out",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 840,
+    "y": 200,
+    "name": "Output 1 current",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-value-powerState",
+    "type": "pixlite-value",
+    "z": "pixlite-typed",
+    "x": 560,
+    "y": 280,
+    "name": "Output 1 power state",
+    "wires": [
+      [
+        "pixlite-typed-debug-powerState"
+      ]
+    ],
+    "metric": "powerState",
+    "index": 1,
+    "protocol": "sACN",
+    "universe": "",
+    "units": "engineering",
+    "calculation": "value"
+  },
+  {
+    "id": "pixlite-typed-debug-powerState",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 840,
+    "y": 280,
+    "name": "Output 1 power state",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-value-outputFrameRate",
+    "type": "pixlite-value",
+    "z": "pixlite-typed",
+    "x": 560,
+    "y": 360,
+    "name": "Pixel output frame rate",
+    "wires": [
+      [
+        "pixlite-typed-debug-outputFrameRate"
+      ]
+    ],
+    "metric": "outputFrameRate",
+    "index": 1,
+    "protocol": "sACN",
+    "universe": "",
+    "units": "engineering",
+    "calculation": "value"
+  },
+  {
+    "id": "pixlite-typed-debug-outputFrameRate",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 840,
+    "y": 360,
+    "name": "Pixel output frame rate",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-value-signalTimedOut",
+    "type": "pixlite-value",
+    "z": "pixlite-typed",
+    "x": 560,
+    "y": 440,
+    "name": "sACN universe flag",
+    "wires": [
+      [
+        "pixlite-typed-debug-signalTimedOut"
+      ]
+    ],
+    "metric": "signalTimedOut",
+    "index": 1,
+    "protocol": "sACN",
+    "universe": 1,
+    "units": "engineering",
+    "calculation": "value"
+  },
+  {
+    "id": "pixlite-typed-debug-signalTimedOut",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 840,
+    "y": 440,
+    "name": "sACN universe flag",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-value-mode",
+    "type": "pixlite-value",
+    "z": "pixlite-typed",
+    "x": 560,
+    "y": 520,
+    "name": "Operating mode",
+    "wires": [
+      [
+        "pixlite-typed-debug-mode"
+      ]
+    ],
+    "metric": "mode",
+    "index": 1,
+    "protocol": "sACN",
+    "universe": "",
+    "units": "engineering",
+    "calculation": "value"
+  },
+  {
+    "id": "pixlite-typed-debug-mode",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 840,
+    "y": 520,
+    "name": "Operating mode",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-value-storageAvailable",
+    "type": "pixlite-value",
+    "z": "pixlite-typed",
+    "x": 560,
+    "y": 600,
+    "name": "microSD available bytes",
+    "wires": [
+      [
+        "pixlite-typed-debug-storageAvailable"
+      ]
+    ],
+    "metric": "storageAvailable",
+    "index": 1,
+    "protocol": "sACN",
+    "universe": "",
+    "units": "engineering",
+    "calculation": "value"
+  },
+  {
+    "id": "pixlite-typed-debug-storageAvailable",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 840,
+    "y": 600,
+    "name": "microSD available bytes",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-collection",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 320,
+    "y": 660,
+    "name": "Collection status",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  },
+  {
+    "id": "pixlite-typed-errors",
+    "type": "catch",
+    "z": "pixlite-typed",
+    "x": 560,
+    "y": 720,
+    "name": "Report errors; do not retry",
+    "wires": [
+      [
+        "pixlite-typed-errors-out"
+      ]
+    ],
+    "scope": null,
+    "uncaught": false
+  },
+  {
+    "id": "pixlite-typed-errors-out",
+    "type": "debug",
+    "z": "pixlite-typed",
+    "x": 840,
+    "y": 720,
+    "name": "Errors and unknown outcomes",
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg"
+  }
+]

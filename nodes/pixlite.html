@@ -1,0 +1,734 @@
+<script type="text/javascript">
+(function() {
+    "use strict";
+    const actionLabels = {
+        scene: "Play a Scene", playlist: "Play a Playlist", resume: "Play",
+        pause: "Pause", restart: "Restart current scene", previous: "Skip to previous scene",
+        next: "Skip to next scene", live: "Live Data", blank: "Blank", freeze: "Freeze"
+    };
+    const metricLabels = {
+        temperature: "CPU temperature", temperatureMin: "Minimum CPU temperature", temperatureMax: "Maximum CPU temperature",
+        inputVoltage: "Input voltage", outputCurrent: "Output current", outputVoltage: "Output voltage",
+        powerState: "Output power state", fuseGood: "Output fuse state", cpu: "CPU usage",
+        inputFrameRate: "Pixel input frame rate", outputFrameRate: "Pixel output frame rate", recordFrameRate: "Recording frame rate",
+        ethernetLink: "Ethernet link", signalTimedOut: "Input universe timeout flag"
+    };
+    const indexedMetrics = ["inputVoltage", "outputCurrent", "outputVoltage", "powerState", "fuseGood", "ethernetLink", "signalTimedOut"];
+    function editing(node) {
+        return RED.editor.getEditStack().includes(node);
+    }
+    let optionCache = new WeakMap();
+    RED.events?.on("deploy", () => { optionCache = new WeakMap(); });
+    function setupOptions(node, kind, source, watchers, render) {
+        const button = $("#pixlite-refresh-options"), status = $("#pixlite-options-status");
+        let request, generation = 0;
+        function cancel() {
+            generation++;
+            request?.abort();
+            request = undefined;
+        }
+        function update(message) {
+            const controller = RED.nodes.node(source());
+            const deployed = controller?.type === "pixlite-controller" && !controller.changed;
+            const cached = deployed ? optionCache.get(controller)?.[kind] : undefined;
+            const name = controller?.name || controller?.host || "None selected";
+            const checked = cached ? " Last checked " + new Date(cached.observedAt).toLocaleString() + "." : "";
+            const fallback = !controller ? "Choose a controller for detected options." :
+                !deployed ? "Deploy this controller configuration before refreshing." : "";
+            $("#pixlite-options-source").text("Options from " + name);
+            status.text((message || fallback) + checked);
+            button.prop("disabled", !deployed || Boolean(request));
+            render(cached);
+        }
+        watchers.on("change", () => { cancel(); update(); });
+        button.on("click", event => {
+            event.preventDefault();
+            const controller = RED.nodes.node(source());
+            if (controller?.type !== "pixlite-controller" || controller.changed || request) return;
+            const current = ++generation;
+            const active = () => current === generation && editing(node) &&
+                RED.nodes.node(source()) === controller && !controller.changed;
+            button.prop("disabled", true);
+            status.text("Reading device options…");
+            request = $.ajax({
+                url: "pixlite-mk3/options", method: "POST", contentType: "application/json",
+                dataType: "json", timeout: 60000, data: JSON.stringify({ controllerId: controller.id, kind })
+            }).done(data => {
+                if (!active()) return;
+                const cache = optionCache.get(controller) || {};
+                cache[kind] = data;
+                optionCache.set(controller, cache);
+                update("Options refreshed.");
+            }).fail((xhr, reason) => {
+                if (!active() || reason === "abort") return;
+                if (["identity_mismatch", "closed"].includes(xhr.responseJSON?.code)) optionCache.delete(controller);
+                update(xhr.responseJSON?.message || "Refresh failed. Check the runtime connection and try again.");
+            }).always(() => {
+                if (current !== generation) return;
+                request = undefined;
+                if (active()) button.prop("disabled", false);
+            });
+        });
+        node._stopOptions = cancel;
+        update();
+    }
+    function stopOptions(node) {
+        node._stopOptions?.();
+        delete node._stopOptions;
+    }
+    function detectedChoices(field, caption, choices) {
+        field.empty();
+        $("<option>").val("").text(caption).appendTo(field);
+        for (const [value, label] of choices) $("<option>").val(String(value)).text(label).appendTo(field);
+        field.val("").toggle(choices.length > 0);
+    }
+    function mediaOptions(data, extension) {
+        return (data?.files || []).filter(file => !extension || file.endsWith(extension)).map(file => {
+            const isScene = file.endsWith(".scn");
+            const name = file.slice(0, isScene ? -4 : -3);
+            return [file, extension ? name : name + (isScene ? " (Scene)" : " (Playlist)")];
+        });
+    }
+    function pickerStorage(storage) {
+        if (!storage) return "";
+        if (storage.state === "ready") {
+            const space = storage.freeBytes < 1048576 ? storage.freeBytes.toLocaleString() + " bytes"
+                : (storage.freeBytes / 1048576).toLocaleString(undefined, { maximumFractionDigits: 1 }) + " MiB";
+            return "microSD available. Free space: " + space + ".";
+        }
+        if (storage.state === "missing") return "No microSD card detected.";
+        return storage.state === "formatting" ? "The microSD card is formatting." : "microSD storage is unavailable.";
+    }
+    function editValue(node, property, config = false) {
+        if (!editing(node)) return node[property];
+        const input = $("#node-" + (config ? "config-" : "") + "input-" + property);
+        return input.length ? (input.attr("type") === "checkbox" ? input.prop("checked") : input.val()) : node[property];
+    }
+    function wholeNumber(value, min, max) {
+        return (typeof value === "number" || (typeof value === "string" && value.trim() !== "")) &&
+            Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max;
+    }
+    function validHost(value) {
+        if (typeof value !== "string" || !value || value.length > 253) return false;
+        if (value.includes(":")) {
+            if (!/^[0-9a-f:.]+$/i.test(value)) return false;
+            try { return new URL("http://[" + value + "]").hostname.startsWith("["); } catch { return false; }
+        }
+        if (/^[0-9.]+$/.test(value)) {
+            return /^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}$/.test(value) &&
+                value.split(".").every(octet => Number(octet) <= 255);
+        }
+        const name = value.endsWith(".") ? value.slice(0, -1) : value;
+        return name.split(".").every(label => /^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$/i.test(label));
+    }
+    function mediaFilename(name, action) {
+        if (!name) return "";
+        const suffix = action === "playlist" ? ".pl" : ".scn";
+        return /\.(scn|pl)$/i.test(name) ? name : name + suffix;
+    }
+    function advatekSelected(node) {
+        return editValue(node, "secure", true) === true && editValue(node, "tlsProfile", true) === "advatek";
+    }
+    function validMedia(value) {
+        const action = editValue(this, "action");
+        if (!["scene", "playlist"].includes(action)) return true;
+        const suffix = action === "playlist" ? ".pl" : ".scn";
+        const input = $("#pixlite-media-name");
+        if (editing(this) && input.length && this._mediaEdit) {
+            const name = input.val();
+            if (action !== this._mediaEdit.action || name !== this._mediaEdit.name) value = mediaFilename(name, action);
+        }
+        if (!value && editValue(this, "usePayload") === true) return true;
+        return typeof value === "string" && value.length > suffix.length && value.length <= 63 &&
+            value.slice(0, -suffix.length).trim() !== "" &&
+            value.endsWith(suffix) && /^[\x20-\x7e]+$/.test(value) && !/[<>:"/\\|?*]/.test(value);
+    }
+    RED.nodes.registerType("pixlite-controller", {
+        category: "config",
+        defaults: {
+            name: { value: "" }, host: { value: "", required: true, validate: validHost },
+            port: { value: 4443, required: true, validate: function(v) { return wholeNumber(v, 1, 65535); } },
+            persistentWss: { value: false, validate: function(v) {
+                return v === undefined || v === false || (v === true && advatekSelected(this) &&
+                    /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(editValue(this, "host", true)));
+            } },
+            secure: { value: true }, ca: { value: "" }, allowUpload: { value: false },
+            expectedMac: { value: "", validate: function(v) {
+                if (!v) return !advatekSelected(this);
+                return typeof v === "string" && (advatekSelected(this) ? /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$|^(?:[0-9a-f]{2}-){5}[0-9a-f]{2}$/i : /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i).test(v);
+            } },
+            tlsProfile: { value: "standard", validate: function(v) { return ["standard", "advatek"].includes(v); } },
+            opensslPath: { value: "", validate: function(v) {
+                return !advatekSelected(this) || (typeof v === "string" && /^(?:[a-zA-Z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+[\\/]|\/)/.test(v));
+            } },
+            timeoutMs: { value: 3000, required: true, validate: function(v) { return wholeNumber(v, 50, 30000); } }
+        },
+        credentials: { password: { type: "password" }, uploadPassword: { type: "password" } },
+        label: function() { return this.name || this.host || "PixLite controller"; },
+        oneditprepare: function() {
+            // Use Advatek defaults only for new configurations; preserve imported profiles
+            // and the legacy "standard" fallback.
+            const isNew = !RED.nodes.node(this.id);
+            $("#node-config-input-tlsProfile").val(isNew ? "advatek" : (this.tlsProfile ?? "standard"));
+            if (isNew) {
+                $("#node-config-input-secure").prop("checked", true);
+                $("#node-config-input-port").val(4443);
+                $("#node-config-input-timeoutMs").val(7000);
+            }
+            let previousSecure = $("#node-config-input-secure").prop("checked");
+            $("#node-config-input-secure").on("change", function() {
+                const secure = $(this).prop("checked");
+                const changed = secure !== previousSecure;
+                previousSecure = secure;
+                $(".pixlite-tls").toggle(secure);
+                $(".pixlite-advatek-tls").toggle(secure && $("#node-config-input-tlsProfile").val() === "advatek");
+                const port = $("#node-config-input-port");
+                if (changed && secure && String(port.val()) === "80") port.val(4443);
+                if (changed && !secure && String(port.val()) === "4443") port.val(80);
+                const persistent = $("#node-config-input-persistentWss");
+                if (!secure || $("#node-config-input-tlsProfile").val() !== "advatek") persistent.prop("checked", false);
+                $("#node-config-input-expectedMac, #node-config-input-opensslPath").trigger("change");
+            }).trigger("change");
+            $("#node-config-input-tlsProfile").on("change", function() {
+                $("#node-config-input-secure").trigger("change");
+            });
+            const showUploadPassword = () => $(".pixlite-upload-password").toggle(Boolean(
+                $("#node-config-input-secure").prop("checked") && $("#node-config-input-allowUpload").prop("checked")));
+            $("#node-config-input-secure").on("change", showUploadPassword);
+            $("#node-config-input-allowUpload").on("change", showUploadPassword);
+            showUploadPassword();
+            const node = this;
+            let interfaceRequest;
+            let scanRequest;
+            let closed = false;
+            let busy = false;
+            let generation = 0;
+            let manualInterface = false;
+            let entries = [];
+            let devices = [];
+            let identityHost = this.expectedMac ? this.host : "";
+            const status = $("#pixlite-discovery-status");
+            const scan = $("#pixlite-discover");
+            const identify = $("#pixlite-identify");
+            const host = $("#node-config-input-host");
+            const network = $("#pixlite-interface");
+            const choices = $("#pixlite-devices");
+            const use = $("#pixlite-use-device");
+            function active() { return !closed && editing(node); }
+            function ipv4(value) {
+                return typeof value === "string" && /^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}$/.test(value) && value.split(".").every(octet => Number(octet) <= 255);
+            }
+            function number(value) { return value.split(".").reduce((n, octet) => (n * 256 + Number(octet)) >>> 0, 0); }
+            function buttons() {
+                const selected = choices.val();
+                scan.prop("disabled", busy || !network.val());
+                identify.prop("disabled", busy || !network.val() || !ipv4(host.val()));
+                use.prop("disabled", busy || selected === null || selected === "" || !devices[Number(selected)]?.selectable);
+            }
+            function cancelScan(message) {
+                const wasBusy = busy;
+                generation++;
+                if (scanRequest) scanRequest.abort();
+                scanRequest = undefined; busy = false;
+                if (wasBusy && message) status.text(message);
+            }
+            function suggestInterface() {
+                if (manualInterface) return;
+                const matches = ipv4(host.val()) ? entries.filter(entry => {
+                    if (!ipv4(entry.address) || !ipv4(entry.netmask)) return false;
+                    const mask = number(entry.netmask), inverse = (~mask) >>> 0;
+                    return mask !== 0 && (inverse & (inverse + 1)) === 0 && (number(entry.address) & mask) === (number(host.val()) & mask);
+                }) : entries.length === 1 ? entries : [];
+                const best = matches.filter(entry => matches.every(other => number(entry.netmask) >= number(other.netmask)));
+                network.val(best.length === 1 ? best[0].address : "");
+            }
+            function identityText() {
+                const mac = $("#node-config-input-expectedMac").val();
+                $("#pixlite-identity").text(mac ? "Selected device identity: " + mac + ". Verified on the first request." : "Device identity has not been selected. Discover devices or enter an IP address and choose Identify device.");
+            }
+            function applyDevice(device) {
+                if (!active() || !device?.selectable || !ipv4(device.ipAddr) || !/^[a-f0-9]{12}$/i.test(device.macAddr)) return;
+                host.val(device.ipAddr); identityHost = device.ipAddr;
+                $("#node-config-input-expectedMac").val(device.macAddr.match(/.{2}/g).join(":")).trigger("change");
+                $("#node-config-input-port").val(4443);
+                $("#node-config-input-secure").prop("checked", true);
+                $("#node-config-input-tlsProfile").val("advatek").trigger("change");
+                const timeout = $("#node-config-input-timeoutMs");
+                if (!wholeNumber(timeout.val(), 7000, 30000)) timeout.val(7000);
+                identityText(); buttons();
+                status.text("Device selected. Advatek HTTPS is configured; review OpenSSL path and Operator Password before saving." + (device.sameSubnet ? "" : " This address is on a different subnet; a routed connection is required."));
+            }
+            node._stopDiscovery = function() {
+                closed = true; cancelScan();
+                if (interfaceRequest) interfaceRequest.abort();
+                delete node._stopDiscovery;
+            };
+            host.on("input change", function() {
+                if (!active()) return;
+                cancelScan("Discovery cancelled because the address changed. Check the address and interface, then discover or identify again.");
+                if (host.val() !== identityHost) {
+                    $("#node-config-input-expectedMac").val("").trigger("change");
+                    identityHost = ""; identityText();
+                }
+                suggestInterface(); buttons();
+            });
+            network.on("change", function() {
+                if (!active()) return;
+                cancelScan("Discovery cancelled because the interface changed. Discover or identify again using the selected interface.");
+                manualInterface = true; devices = []; choices.empty(); buttons();
+            });
+            identityText();
+            interfaceRequest = $.getJSON("pixlite-mk3/interfaces").done(function(result) {
+                if (!active()) return;
+                entries = result;
+                network.empty();
+                $("<option>").val("").text("Choose network interface").appendTo(network);
+                entries.forEach(function(entry) {
+                    $("<option>").val(entry.address).text(entry.name + " (" + entry.address + ")").appendTo(network);
+                });
+                suggestInterface(); buttons();
+                status.text(entries.length ? "Discover devices, or enter an IP address and choose Identify device. Check the selected network interface." : "No external IPv4 interface is available.");
+            }).fail(function(xhr, reason) { if (active() && reason !== "abort") status.text("Cannot list interfaces. Editor write permission is required."); });
+            function startScan(target) {
+                if (!active() || busy || !network.val() || (target !== undefined && !ipv4(target))) return;
+                cancelScan();
+                const current = generation, address = network.val();
+                busy = true; choices.empty(); devices = []; buttons();
+                status.text("Discovering devices (up to 5 seconds)...");
+                scanRequest = $.ajax({ url: "pixlite-mk3/discover", method: "POST", contentType: "application/json",
+                    data: JSON.stringify({ address }), dataType: "json", timeout: 7000 })
+                    .done(function(result) {
+                        if (!active() || current !== generation || address !== network.val() || (target !== undefined && target !== host.val())) return;
+                        const complete = result.reason === "quiet";
+                        devices = result.devices.map(device => ({ ...device, selectable: complete && device.selectable === true }));
+                        if (target !== undefined) {
+                            const matches = devices.filter(device => device.ipAddr === target);
+                            if (complete && matches.length === 1 && matches[0].selectable && matches[0].sameSubnet === true) applyDevice(matches[0]);
+                            else status.text("Cannot identify this IP unambiguously. Check the selected interface, same-subnet connection and firewall, then try again. No device identity was changed.");
+                            return;
+                        }
+                        $("<option>").val("").text("Select a discovered device").appendTo(choices);
+                        devices.forEach(function(device, index) {
+                            const unavailable = device.conflict ? "address conflict" : device.inEmergRecovery ? "recovery mode" : !complete ? "scan incomplete, try again" : !device.selectable ? "unsupported for control" : "";
+                            const detail = unavailable || (device.sameSubnet ? "same subnet" : "different subnet, routing required");
+                            $("<option>").val(index).prop("disabled", !device.selectable)
+                                .text(device.prodName + " | " + (device.nickname || "unnamed") + " | " + device.ipAddr + " | " + device.macAddr + " | " + detail).appendTo(choices);
+                        });
+                        status.text(devices.length + " device(s) reported. " + (!complete ? "Scan was incomplete; selection is disabled. Try again." : "Scan finished; UDP discovery may miss devices.") + " Selection sends no API request.");
+                    }).fail(function(xhr, reason) {
+                        if (active() && current === generation && reason !== "abort") status.text(xhr.status === 409 ? "Another scan is running. Try again after it finishes." : "Discovery failed. Check the interface, firewall and editor permission.");
+                    }).always(function() { if (active() && current === generation) { busy = false; scanRequest = undefined; buttons(); } });
+            }
+            scan.on("click", function(event) { event.preventDefault(); startScan(); });
+            identify.on("click", function(event) { event.preventDefault(); startScan(host.val()); });
+            choices.on("change", buttons);
+            use.on("click", function(event) {
+                event.preventDefault();
+                const selected = choices.val();
+                if (active() && !busy && selected !== null && selected !== "") applyDevice(devices[Number(selected)]);
+            });
+        },
+        oneditsave: function() { if (this._stopDiscovery) this._stopDiscovery(); },
+        oneditcancel: function() { if (this._stopDiscovery) this._stopDiscovery(); }
+    });
+    RED.nodes.registerType("pixlite-command", {
+        category: "output", color: "#E8E8E8",
+        icon: function() {
+            switch (this.action) {
+            case "scene": case "playlist": case "resume": return "pixlite-play.svg";
+            case "pause": return "pixlite-pause.svg";
+            case "restart": return "pixlite-restart.svg";
+            case "previous": return "pixlite-previous.svg";
+            case "next": return "pixlite-next.svg";
+            case "live": return "pixlite-live.svg";
+            case "blank": return "pixlite-stop.svg";
+            case "freeze": return "pixlite-freeze.svg";
+            default: return "pixlite-control.svg";
+            }
+        },
+        defaults: {
+            name: { value: "" }, controller: { value: "", type: "pixlite-controller", required: true },
+            action: { value: "scene", required: true, validate: function(v) { return Object.hasOwn(actionLabels, v); } }, file: { value: "", validate: validMedia },
+            count: { value: 0, validate: function(v) { return !["scene", "playlist"].includes(editValue(this, "action")) || wholeNumber(v, 0, 65535); } },
+            fadeMs: { value: 0, validate: function(v) { return wholeNumber(v, 0, 4294967295); } }, usePayload: { value: false }
+        },
+        inputs: 1, outputs: 1,
+        label: function() {
+            if (this.name) return this.name;
+            const label = Object.hasOwn(actionLabels, this.action) ? actionLabels[this.action] : "PixLite control";
+            if (!["scene", "playlist"].includes(this.action) || this.usePayload === true || typeof this.file !== "string" || !this.file) return label;
+            const suffix = this.action === "playlist" ? ".pl" : ".scn";
+            return label + ": " + (this.file.endsWith(suffix) ? this.file.slice(0, -suffix.length) : this.file);
+        },
+        oneditprepare: function() {
+            const suffix = this.action === "playlist" ? ".pl" : ".scn";
+            const file = typeof this.file === "string" ? this.file : "";
+            const name = file.endsWith(suffix) ? file.slice(0, -suffix.length) : file;
+            $("#pixlite-media-name").val(name);
+            const node = this;
+            this._mediaEdit = { action: this.action, name: name };
+            const validateName = function() {
+                const valid = validMedia.call(node, $("#node-input-file").val());
+                $("#pixlite-media-name").toggleClass("input-error", !valid).attr("aria-invalid", String(!valid));
+                $("#pixlite-media-validation").toggle(!valid);
+                const action = $("#node-input-action").val();
+                const name = $("#pixlite-media-name").val();
+                const changed = action !== node._mediaEdit?.action || name !== node._mediaEdit?.name;
+                $("#pixlite-media-filename-notice").toggle(valid && changed && ["scene", "playlist"].includes(action) && /\.(scn|pl)$/i.test(name));
+                $("#node-input-file").trigger("change");
+            };
+            $("#node-input-action").on("change", function() {
+                const action = $(this).val();
+                $(".pixlite-file").toggle(["scene", "playlist"].includes(action));
+                $("label[for='pixlite-media-name']").text(action === "playlist" ? "Playlist Name" : "Scene Name");
+                $("#pixlite-media-name").attr("placeholder", action === "playlist" ? "Existing playlist name" : "Existing scene name");
+                $("#node-input-count").trigger("change");
+                validateName();
+            }).trigger("change");
+            $("#pixlite-media-name").on("input change", validateName);
+            $("#node-input-usePayload").on("change", validateName);
+            const choices = $("#pixlite-detected-media"), action = $("#node-input-action");
+            choices.on("change", function() {
+                const file = choices.val();
+                if (!file) return;
+                const mode = action.val();
+                const name = file.slice(0, mode === "playlist" ? -3 : -4);
+                node._mediaEdit = { action: mode, name };
+                $("#node-input-file").val(file);
+                $("#pixlite-media-name").val(name).trigger("change");
+                choices.val("");
+            });
+            setupOptions(node, "playback", () => $("#node-input-controller").val(), $("#node-input-controller, #node-input-action"), data => {
+                const mode = action.val();
+                detectedChoices(choices, "Choose existing " + mode, mediaOptions(data, mode === "playlist" ? ".pl" : ".scn"));
+            });
+        },
+        oneditsave: function() {
+            stopOptions(this);
+            const action = $("#node-input-action").val();
+            const name = $("#pixlite-media-name").val();
+            // Preserve the exact stored filename unless its name or media type was edited.
+            if (["scene", "playlist"].includes(action) &&
+                (action !== this._mediaEdit.action || name !== this._mediaEdit.name)) {
+                $("#node-input-file").val(mediaFilename(name, action));
+            }
+            delete this._mediaEdit;
+        },
+        oneditcancel: function() {
+            stopOptions(this);
+            delete this._mediaEdit;
+        }
+    });
+    RED.nodes.registerType("pixlite-monitor", {
+        category: "input", color: "#E8E8E8", icon: "pixlite-info.svg",
+        defaults: {
+            name: { value: "" }, controller: { value: "", type: "pixlite-controller", required: true },
+            metric: { value: "temperature", required: true, validate: function(v) { return Object.hasOwn(metricLabels, v); } },
+            index: { value: 1, validate: function(v) { const metric = editValue(this, "metric"); return !indexedMetrics.includes(metric) || wholeNumber(v, 1, metric === "signalTimedOut" ? 65535 : 255); } },
+            protocol: { value: "sACN", validate: function(v) { return editValue(this, "metric") !== "signalTimedOut" || ["sACN", "artNet"].includes(v); } }
+        }, inputs: 1, outputs: 1,
+        label: function() {
+            if (this.name) return this.name;
+            const label = Object.hasOwn(metricLabels, this.metric) ? metricLabels[this.metric] : "PixLite monitor";
+            return indexedMetrics.includes(this.metric) ? label + " " + this.index : label;
+        },
+        oneditprepare: function() {
+            const update = function() {
+                const metric = $("#node-input-metric").val();
+                $("#pixlite-monitor-index").toggle(indexedMetrics.includes(metric));
+                $("label[for='node-input-index']").text(metric === "inputVoltage" ? "Bank" : metric === "signalTimedOut" ? "Row" : "Port");
+                $("#node-input-index").attr("max", metric === "signalTimedOut" ? "65535" : "255");
+                $("#pixlite-monitor-protocol").toggle(metric === "signalTimedOut");
+            };
+            $("#node-input-metric").on("change", update);
+            update();
+        }
+    });
+    RED.nodes.registerType("pixlite-read", {
+        category: "input", color: "#E8E8E8",
+        icon: function() { return this.action === "media" ? "pixlite-media.svg" : "pixlite-info.svg"; },
+        defaults: {
+            name: { value: "" }, controller: { value: "", type: "pixlite-controller", required: true },
+            action: { value: "status", required: true, validate: function(v) { return ["status", "statistics", "capabilities", "media"].includes(v); } }
+        },
+        inputs: 1, outputs: 1,
+        label: function() {
+            const labels = { status: "Read controller status", statistics: "Read controller statistics", capabilities: "Read controller capabilities", media: "Read scenes and playlists" };
+            return this.name || (Object.hasOwn(labels, this.action) ? labels[this.action] : "PixLite read");
+        }
+    });
+    const metrics = [["temperature","CPU temperature","controller",false],["temperatureMin","Minimum CPU temperature","controller",false],["temperatureMax","Maximum CPU temperature","controller",false],["cpu","CPU usage","controller",false],["inputVoltage","Input voltage","bank",false],["outputCurrent","Output current","pixelPort",false],["outputVoltage","Output voltage","pixelPort",false],["powerState","Output power state","pixelPort",false],["fuseGood","Output fuse state","pixelPort",false],["inputFrameRate","Pixel input frame rate","controller",false],["outputFrameRate","Pixel output frame rate","controller",false],["recordFrameRate","Recording frame rate","controller",false],["ethernetLink","Ethernet link","ethernetPort",false],["signalTimedOut","Input universe timeout flag","universe",false],["networkIpAddr","Current IP address","controller",false],["networkNetmask","Current subnet mask","controller",false],["networkGateway","Current gateway","controller",false],["pixelSyncAddr","Synchronization universe","controller",false],["pixelForceSync","Waiting for synchronization","controller",false],["pixelExtSync","External synchronization","controller",false],["pixelOverrun","Input overruns","controller",true],["pixelOverrunDrop","Overrun dropped frames","controller",true],["pixelInPartial","Partial input frames","controller",true],["pixelLiveIntFr","Live intensity frame rate","controller",false],["pixelLiveIntAv","Live intensity available","controller",false],["auxInFrmRate","Auxiliary input frame rate","auxPort",false],["auxOutFrmRate","Auxiliary output frame rate","auxPort",false],["auxRecFrmRate","Auxiliary recording frame rate","auxPort",false],["auxSyncAddr","Auxiliary synchronization universe","auxPort",false],["auxForceSync","Auxiliary waiting for synchronization","auxPort",false],["auxExtSync","Auxiliary external synchronization","auxPort",false],["auxOverrun","Auxiliary input overruns","auxPort",true],["auxOverrunDrop","Auxiliary overrun dropped frames","auxPort",true],["auxTimedOut","DMX input timed out","auxPort",false],["auxLiveIntFr","Auxiliary live intensity frame rate","auxPort",false],["auxLiveIntAv","Auxiliary live intensity available","auxPort",false],["ethernetLinkSpeed","Ethernet link speed","ethernetPort",false],["ethernetLinkFullDup","Ethernet full duplex","ethernetPort",false],["ethernetInUcast","Received unicast Ethernet frames","ethernetPort",true],["ethernetInMcast","Received multicast Ethernet frames","ethernetPort",true],["ethernetInBcast","Received broadcast Ethernet frames","ethernetPort",true],["ethernetInDisc","Discarded incoming Ethernet frames","ethernetPort",true],["ethernetInFilt","Filtered incoming Ethernet frames","ethernetPort",true],["ethernetOutUcast","Sent unicast Ethernet frames","ethernetPort",true],["ethernetOutMcast","Sent multicast Ethernet frames","ethernetPort",true],["ethernetOutBcast","Sent broadcast Ethernet frames","ethernetPort",true],["internalEthernetInUcast","Internal Ethernet inUcast","controller",true],["internalEthernetInMcast","Internal Ethernet inMcast","controller",true],["internalEthernetInBcast","Internal Ethernet inBcast","controller",true],["internalEthernetInGood","Internal Ethernet inGood","controller",true],["internalEthernetOutUcast","Internal Ethernet outUcast","controller",true],["internalEthernetOutMcast","Internal Ethernet outMcast","controller",true],["internalEthernetOutBcast","Internal Ethernet outBcast","controller",true],["internalEthernetOutGood","Internal Ethernet outGood","controller",true],["protocolInGoodOther","Other valid protocol packets","controller",true],["protocolInBadOther","Other unwanted or invalid packets","controller",true],["sACNInGoodOther","sACN other valid packets","controller",true],["sACNInBadOther","sACN other unwanted or invalid packets","controller",true],["sACNInFilt","sACN filtered packets","controller",true],["artNetInGoodOther","Art-Net other valid packets","controller",true],["artNetInBadOther","Art-Net other unwanted or invalid packets","controller",true],["artNetInFilt","Art-Net filtered packets","controller",true],["universeUniNum","Input universe number","universe",false],["universeSourceName","sACN source name","universe",false],["universeInGood","Received universe packets","universe",true],["universeInBadSeq","Out-of-sequence universe packets","universe",true],["universeInLowPri","Lower-priority universe packets","universe",true],["universePriority","Active sACN priority","universe",false],["universeSyncAddr","sACN source synchronization universe","universe",false],["universeReqForceSync","sACN source requests synchronization","universe",false],["triggerFrameRate","Trigger source frame rate","trigger",false],["triggerAvailable","Trigger source available","trigger",false],["diagnosticCount","Diagnostic error count","controller",true],["diagnosticMessage","Latest diagnostic message","controller",false],["mode","Operating mode","controller",false],["paused","Playback paused","controller",false],["playingFile","Current playback file","controller",false],["playbackError","Playback error message","controller",false],["playbackErrorCode","Playback error code","controller",false],["modeErrored","Mode has an error","controller",false],["pixelIntensity","Programmed pixel intensity","controller",false],["pixelLiveIntensity","Live pixel intensity","controller",false],["pixelIntensityPriority","Programmed pixel intensity priority","controller",false],["auxProgrammedIntensity","Programmed auxiliary intensity","auxPort",false],["auxLiveIntensity","Live auxiliary intensity","auxPort",false],["auxIntensityPriority","Programmed auxiliary intensity priority","auxPort",false],["storageAvailable","Storage available","storage",false],["storageUsed","Storage used","storage",false],["storageFilesystem","Storage filesystem","storage",false]];
+    function number(v, min, max) { return (typeof v === "number" || typeof v === "string" && v.trim() !== "") && Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max; }
+    function finite(v) { return (typeof v === "number" || typeof v === "string" && v.trim() !== "") && Number.isFinite(Number(v)); }
+    function current(node, field) {
+        if (RED.editor.getEditStack().includes(node)) {
+            const input = $("#node-input-" + field);
+            if (input.length) return input.val();
+        }
+        return node[field];
+    }
+    function threshold(node, value, field) {
+        if (field === "warning" && value === "") return true;
+        const comparison = current(node, "comparison") || "above";
+        if (comparison === "equals") return typeof value === "string" && value.length > 0;
+        if (!finite(value)) return false;
+        const other = current(node, field === "warning" ? "error" : "warning");
+        if (other === "" || other === undefined || !finite(other)) return true;
+        const warning = Number(field === "warning" ? value : other), error = Number(field === "error" ? value : other);
+        return comparison === "above" ? error >= warning : error <= warning;
+    }
+    function fields(name) { return { name: { value: "" }, ...name }; }
+    function directCollector(node) {
+        const incoming = [];
+        RED.nodes.eachLink(link => { if (link.target === node) incoming.push(link); });
+        if (!incoming.length || incoming.some(link => link.source.type !== "pixlite-statistics" || link.sourcePort !== 0)) return "";
+        const ids = [...new Set(incoming.map(link => link.source.controller))];
+        return ids.length === 1 ? ids[0] : "";
+    }
+    RED.nodes.registerType("pixlite-statistics", {
+        category: "Advatek", paletteLabel: "Read statistics", color: "#e6e6e6", defaults: fields({controller: {value:"", type:"pixlite-controller", required:true},
+            polling:{value:"manual",validate:v=>["manual","interval"].includes(v)}, intervalMs:{value:5000,validate:v=>number(v,1000,3600000)}}),
+        inputs:1, outputs:2, outputLabels:["Statistics snapshot","Collection status"], icon:"pixlite-info.svg",
+        label:function(){return this.name || "Read statistics";}
+    });
+    RED.nodes.registerType("pixlite-value", {
+        category: "Advatek", paletteLabel: "Read value", color: "#e6e6e6", defaults: fields({optionsController:{value:"",type:"pixlite-controller"},
+            metric:{value:"temperature",validate:v=>metrics.some(m=>m[0]===v)},
+            index:{value:1,validate:function(v){ const scope=metrics.find(m=>m[0]===current(this,"metric"))?.[2]; return scope==="controller" || number(v,1,scope==="universe" ? 65535 : scope==="trigger" ? 3 : 255); }}, protocol:{value:"sACN",validate:v=>["sACN","artNet"].includes(v)},
+            universe:{value:"",validate:function(v){ return v==="" || number(v,1,current(this,"protocol")==="artNet" ? 32768 : 63999); }}, units:{value:"engineering",validate:v=>["native","engineering"].includes(v)},
+            calculation:{value:"value",validate:v=>["value","delta","rate"].includes(v)}}),
+        inputs:1, outputs:1, icon:"pixlite-info.svg", label:function(){return this.name || metrics.find(m=>m[0]===this.metric)?.[1] || "Read value";},
+        oneditprepare:function(){
+            const node = this, select = $("#node-input-metric"), protocol = $("#node-input-protocol");
+            const controller = $("#node-input-optionsController"), showAll = $("#pixlite-all-readings");
+            const index = $("#pixlite-detected-index"), universe = $("#pixlite-detected-universe");
+            const inferred = directCollector(node);
+            let data;
+            $(".pixlite-options-controller").toggle(!inferred || Boolean(node.optionsController));
+            const fillMetrics = () => {
+                const selected = select.val() || node.metric || "temperature";
+                select.empty();
+                for (const [id, label] of metrics) {
+                    const offered = !data || Object.hasOwn(data.readings, id);
+                    if (offered || showAll.prop("checked") || id === selected) {
+                        $("<option>").val(id).text(label + (offered ? "" : " (not detected)")).appendTo(select);
+                    }
+                }
+                select.val(selected);
+            };
+            fillMetrics();
+            select.val(this.metric || "temperature");
+            function visibility() {
+                const m = metrics.find(m => m[0] === select.val());
+                $(".pixlite-value-index").toggle(m?.[2] !== "controller");
+                $(".pixlite-value-universe").toggle(m?.[2] === "universe");
+                $(".pixlite-value-counter").toggle(m?.[3] === true);
+                if (!m?.[3]) $("#node-input-calculation").val("value");
+                const choices = data?.readings[m?.[0]];
+                const label = { pixelPort: "Pixel port", auxPort: "Auxiliary port", ethernetPort: "Ethernet port",
+                    bank: "Power bank", storage: "Storage", trigger: "Trigger" }[m?.[2]] || "Index";
+                detectedChoices(index, "Choose " + label.toLowerCase(), (choices?.indices || []).map(value => [value, label + " " + value]));
+                const universes = choices?.protocols?.includes(protocol.val()) ? data.universes[protocol.val()] : [];
+                detectedChoices(universe, "Choose universe", universes.slice(0, 500).map(value => [value, String(value)]));
+                $("#pixlite-detected-universe-note").toggle(universes.length > 500);
+            }
+            index.on("change", () => { if (index.val()) $("#node-input-index").val(index.val()).trigger("change"); index.val(""); });
+            universe.on("change", () => { if (universe.val()) $("#node-input-universe").val(universe.val()).trigger("change"); universe.val(""); });
+            showAll.on("change", () => { fillMetrics(); visibility(); });
+            select.on("change", visibility);
+            protocol.on("change", visibility);
+            setupOptions(node, "readings", () => controller.val() && controller.val() !== "_ADD_" ? controller.val() : inferred, controller, result => {
+                data = result;
+                $(".pixlite-show-all-readings").toggle(Boolean(data));
+                fillMetrics();
+                visibility();
+            });
+        },
+        oneditsave:function(){ stopOptions(this); },
+        oneditcancel:function(){ stopOptions(this); }
+    });
+    RED.nodes.registerType("pixlite-health", {
+        category:"Advatek", paletteLabel: "Monitor health", color:"#e6e6e6", defaults:fields({comparison:{value:"above",validate:v=>["above","below","equals"].includes(v)},
+            warning:{value:"",validate:function(v){return threshold(this,v,"warning");}}, error:{value:"70",required:true,validate:function(v){return threshold(this,v,"error");}},
+            hysteresis:{value:0,validate:v=>finite(v) && Number(v)>=0}, sustainMs:{value:0,validate:v=>number(v,0,3600000)},
+            staleMs:{value:30000,validate:v=>number(v,100,3600000)}}),
+        inputs:1, outputs:2, outputLabels:["Reading and health","Health or quality changes"], icon:"pixlite-info.svg",
+        label:function(){return this.name || "Monitor health";}
+    });
+    RED.nodes.registerType("pixlite-transfer", {
+        category:"Advatek", paletteLabel: "File transfer", color:"#e6e6e6", defaults:fields({controller:{value:"",type:"pixlite-controller",required:true},
+            action:{value:"upload",validate:v=>["upload","download"].includes(v)}, file:{value:"",validate:v=>v==="" || typeof v==="string" && v.length<=63 && /^[ -~]+\.(scn|pl)$/.test(v) && !/[<>:"/\\|?*]/.test(v)},
+            maxBytes:{value:16777216,validate:v=>number(v,1,67108864)}, timeoutMs:{value:120000,validate:v=>number(v,100,600000)}}),
+        inputs:1, outputs:2, outputLabels:["Result","Progress"], icon:"pixlite-media.svg",
+        label:function(){return this.name || (this.action==="download" ? "Download file" : "Upload file");},
+        oneditprepare:function() {
+            const action = $("#node-input-action"), choices = $("#pixlite-detected-media");
+            choices.on("change", () => {
+                if (choices.val()) $("#node-input-file").val(choices.val()).trigger("change");
+                choices.val("");
+            });
+            setupOptions(this, "transfer", () => $("#node-input-controller").val(), $("#node-input-controller, #node-input-action"), data => {
+                detectedChoices(choices, "Choose file to download", action.val() === "download" ? mediaOptions(data) : []);
+                $("#pixlite-storage-detail").text(pickerStorage(data?.storage));
+            });
+        },
+        oneditsave:function(){ stopOptions(this); },
+        oneditcancel:function(){ stopOptions(this); }
+    });
+}());
+</script>
+
+<script type="text/html" data-template-name="pixlite-controller">
+    <div class="form-row"><label for="node-config-input-name">Name</label><input id="node-config-input-name" type="text"></div>
+    <div class="form-row"><label for="pixlite-interface">Network interface</label><select id="pixlite-interface" style="width:70%"></select></div>
+    <div class="form-row"><button id="pixlite-discover" type="button" class="red-ui-button" disabled>Discover devices</button></div>
+    <div class="form-row"><label for="pixlite-devices">Discovered device</label><select id="pixlite-devices" style="width:70%"></select></div>
+    <div class="form-row"><button id="pixlite-use-device" type="button" class="red-ui-button" disabled>Use selected device</button></div>
+    <p id="pixlite-discovery-status" role="status" aria-live="polite">Loading local interfaces...</p>
+    <div class="form-tips">For a normal local connection, the machine running Node-RED and the PixLite need addresses in the same subnet. The browser may be on another machine. Routed connections need suitable network configuration. Discovery only finds devices; it does not change their addresses or perform recovery.</div>
+    <div class="form-row"><label for="node-config-input-host">IP Address / Hostname</label><input id="node-config-input-host" type="text" placeholder="Controller IP address or hostname"></div>
+    <div class="form-tips">Enter the address only, without a URL, path or port. Set the port in Port. Automatic Advatek identification uses an IPv4 address.</div>
+    <div class="form-row"><button id="pixlite-identify" type="button" class="red-ui-button" disabled>Identify device</button></div>
+    <p id="pixlite-identity" role="status" aria-live="polite"></p>
+    <input id="node-config-input-expectedMac" type="hidden">
+    <div class="form-row"><label for="node-config-input-port">Port</label><input id="node-config-input-port" type="number" min="1" max="65535"></div>
+    <div class="form-row"><label for="node-config-input-secure">HTTPS</label><input id="node-config-input-secure" type="checkbox" style="width:auto"></div>
+    <div class="form-row pixlite-tls"><label for="node-config-input-tlsProfile">TLS profile</label><select id="node-config-input-tlsProfile" style="width:70%"><option value="standard">Standard hostname / IP</option><option value="advatek">Advatek Mk3 device certificate</option></select></div>
+    <div class="form-row pixlite-tls"><label for="node-config-input-ca">Trusted CA PEM</label><textarea id="node-config-input-ca" rows="3" placeholder="Standard: optional CA. Advatek: empty uses authenticated device root."></textarea></div>
+    <div class="form-row pixlite-advatek-tls"><label for="node-config-input-opensslPath">OpenSSL path</label><input id="node-config-input-opensslPath" type="text" placeholder="Absolute OpenSSL 3.5 executable path on the Node-RED host"></div>
+    <div class="form-tips pixlite-advatek-tls">Discover or identify your device, then set the OpenSSL 3.5 executable path on the Node-RED host. No MAC entry is required. Saving does not contact the controller.</div>
+    <div class="form-row"><label for="node-config-input-password">Operator Password</label><input id="node-config-input-password" type="password"></div>
+    <div class="form-row pixlite-advatek-tls"><label for="node-config-input-persistentWss">Persistent WebSocket</label><input id="node-config-input-persistentWss" type="checkbox" style="width:auto"></div>
+    <div class="form-tips pixlite-advatek-tls">Optional for faster cues. Connects on deploy and shares one Operator connection. Wait for WebSocket ready before sending a cue.</div>
+    <div class="form-row pixlite-tls"><label for="node-config-input-allowUpload">Allow file uploads</label><input id="node-config-input-allowUpload" type="checkbox" style="width:auto"></div>
+    <div class="form-row pixlite-upload-password"><label for="node-config-input-uploadPassword">Administrator Password</label><input id="node-config-input-uploadPassword" type="password"></div>
+    <div class="form-tips pixlite-upload-password">Set the Administrator password in User Management in the PixLite Management Interface. Node-RED uses it for uploads.</div>
+    <div class="form-row"><label for="node-config-input-timeoutMs">Timeout (ms)</label><input id="node-config-input-timeoutMs" type="number" min="50" max="30000"></div>
+    <div class="form-tips">Use the Operator account, enabled under User Management in the Management Interface. HTTPS verifies certificates; HTTP exposes traffic to the network. With Persistent WebSocket off, connections start on request.</div>
+</script>
+
+<script type="text/html" data-template-name="pixlite-command">
+    <div class="form-row"><label for="node-input-name">Name</label><input id="node-input-name" type="text"></div>
+    <div class="form-row"><label for="node-input-controller">Controller</label><input id="node-input-controller"></div>
+    <div class="form-row"><label for="node-input-action">Action</label><select id="node-input-action">
+        <option value="scene">Play a Scene</option><option value="playlist">Play a Playlist</option>
+        <option value="resume">Play</option><option value="pause">Pause</option>
+        <option value="restart">Restart current scene</option><option value="previous">Skip to previous scene</option>
+        <option value="next">Skip to next scene</option><option value="live">Live Data</option>
+        <option value="blank">Blank</option><option value="freeze">Freeze</option>
+    </select></div>
+    <input id="node-input-file" type="hidden">
+    <div class="form-row pixlite-file"><label for="pixlite-media-name">Scene Name</label><input id="pixlite-media-name" type="text" placeholder="Existing scene name"></div>
+    <div class="form-row pixlite-file">
+        <button type="button" class="red-ui-button" id="pixlite-refresh-options">Refresh device options</button>
+        <select id="pixlite-detected-media" aria-label="Existing media" style="display:none"></select>
+        <div id="pixlite-options-status" role="status"></div>
+    </div>
+    <div id="pixlite-media-validation" class="form-tips" role="status" aria-live="polite" style="display:none">Enter a nonblank, case-sensitive name using printable ASCII, without a path or these characters: &lt; &gt; : &quot; / &#92; | ? *. Maximum name length: 59 for a scene, 60 for a playlist (63 including its extension). A full filename must have the correct lowercase .scn or .pl extension for the selected action. An empty name is allowed only when Payload overrides supplies the file.</div>
+    <div id="pixlite-media-filename-notice" class="form-tips" role="status" aria-live="polite" style="display:none">Full filename recognised. It will be used exactly as entered; no extra extension will be added.</div>
+    <div class="form-row pixlite-file"><label for="node-input-count">Number of Times</label><input id="node-input-count" type="number" min="0" max="65535"><span style="display:block;margin-left:105px">0 = Loop Forever; 1 = Play Once</span></div>
+    <div class="form-row"><label for="node-input-fadeMs">Fade Time (ms)</label><input id="node-input-fadeMs" type="number" min="0" max="4294967295"></div>
+    <div class="form-row"><label for="node-input-usePayload">Payload overrides</label><input id="node-input-usePayload" type="checkbox" style="width:auto"></div>
+    <div class="form-tips">Play resumes a paused scene or playlist. Restart current scene starts the current scene again, including a scene within a playlist. Skip to previous/next scene applies to playlists. Live Data, Blank and Freeze match the SHOWTime Dashboard modes. Blank is not Stop Transient Mode.</div>
+    <div class="form-tips">Each input requests one action. When enabled, payload is an object containing file, count and/or fadeMs as applicable. The action and controller remain fixed. Writes are never retried.</div>
+</script>
+
+<script type="text/html" data-template-name="pixlite-read">
+    <div class="form-row"><label for="node-input-name">Name</label><input id="node-input-name" type="text"></div>
+    <div class="form-row"><label for="node-input-controller">Controller</label><input id="node-input-controller"></div>
+    <div class="form-row"><label for="node-input-action">Read</label><select id="node-input-action"><option value="status">Controller status</option><option value="statistics">Controller statistics</option><option value="capabilities">Controller capabilities</option><option value="media">Scene and playlist files</option></select></div>
+</script>
+
+<script type="text/html" data-template-name="pixlite-monitor">
+    <div class="form-row"><label for="node-input-name">Name</label><input id="node-input-name" type="text"></div>
+    <div class="form-row"><label for="node-input-controller">Controller</label><input id="node-input-controller"></div>
+    <div class="form-row"><label for="node-input-metric">Reading</label><select id="node-input-metric">
+        <option value="temperature">CPU temperature</option><option value="temperatureMin">Minimum CPU temperature</option><option value="temperatureMax">Maximum CPU temperature</option>
+        <option value="inputVoltage">Input voltage (mV)</option><option value="outputCurrent">Output current (mA)</option><option value="outputVoltage">Output voltage (mV)</option>
+        <option value="powerState">Output power state</option><option value="fuseGood">Output fuse state</option><option value="cpu">CPU usage (%)</option>
+        <option value="inputFrameRate">Pixel input frame rate (Hz)</option><option value="outputFrameRate">Pixel output frame rate (Hz)</option><option value="recordFrameRate">Recording frame rate (Hz)</option>
+        <option value="ethernetLink">Ethernet link</option><option value="signalTimedOut">Input universe timeout flag (raw)</option>
+    </select></div>
+    <div class="form-row" id="pixlite-monitor-index"><label for="node-input-index">Port / row</label><input id="node-input-index" type="number" min="1" max="65535"><div class="form-tips">Starts at 1. Ports and banks are limited to 255; configured universe rows to 65535. Input voltage selects a power bank. Input universe timeout selects a row in the configured protocol's universe list, not a universe number.</div></div>
+    <div class="form-row" id="pixlite-monitor-protocol"><label for="node-input-protocol">Protocol</label><select id="node-input-protocol"><option value="sACN">sACN</option><option value="artNet">Art-Net</option></select></div>
+</script>
+
+<script type="text/html" data-help-name="pixlite-monitor">
+    <p>Reads one selected statistic on each input, using the shared controller connection. No requests occur on deployment or reconnect. Set a paced Inject interval upstream for periodic monitoring.</p>
+    <h3>Output</h3><p>payload includes metric, value, unit and quality. reported means the controller returned a valid value; unsupported means its reported capabilities exclude that reading; unavailable means a value or required capability was absent or invalid. Never treat null as zero or healthy. Controller/access/transport failures go to Catch, without a success output.</p>
+    <p>Port, bank and row selections start at 1. The timeout flag includes the reported universe number. Its boolean value is raw: the API document does not establish loss/recovery polarity. Output fuse state false alone does not establish overcurrent; use Output power state.</p>
+    <p>observedAt is host receipt time, not hardware sample time. Retained values may repeat. Use core Switch and RBE nodes for thresholds and change events, and a local Trigger watchdog to detect missing observations. Keep one monitoring history per controller and reading.</p>
+</script>
+
+<script type="text/html" data-help-name="pixlite-controller">
+    <p>Shares a connection to one PixLite Mk3. Use Discover devices and Use selected device, or enter its IPv4 address and choose Identify device. No MAC entry is required. The Node-RED host and controller normally need addresses in the same subnet.</p>
+    <p>Enable the Operator account under User Management in the Management Interface and enter its Operator Password. Use HTTPS on port 4443 with the Advatek Mk3 device certificate profile and an absolute OpenSSL 3.5 executable path on the Node-RED host.</p>
+    <p>Persistent WebSocket connects on deploy, checks identity and keeps one Operator connection open for commands and reads. Wait for WebSocket ready. One command can wait up to 100 ms for a monitoring read. Other busy or disconnected inputs are rejected without replay. File transfers still use HTTPS.</p>
+    <p>For uploads, select Allow file uploads and enter the Administrator Password set in the Management Interface.</p>
+    <p>Reuse this configuration for every node controlling the same device. Saving or deploying does not send a command.</p>
+</script>
+<script type="text/html" data-help-name="pixlite-command">
+    <p>Controls scenes and playlists already stored on a PixLite Mk3. Choose the controller, action and exact scene or playlist name. Names are case-sensitive; the selected action supplies the file extension.</p>
+    <h3>Inputs</h3><dl class="message-properties"><dt>payload <span class="property-type">object (optional)</span></dt><dd>Normally any input triggers the configured action. With Payload overrides enabled, use file, count and fadeMs to replace the configured values. A file override includes .scn or .pl; count and fadeMs are numbers. The action and controller remain fixed.</dd></dl>
+    <h3>Outputs</h3><p>payload contains the result. pixlite.outcome reports acknowledged; use a status read to observe playback. Errors go to Catch. If the outcome is unknown, read status before issuing another command.</p>
+    <p>For time-sensitive WebSocket cues, optional msg.pixlite.expiresAt sets the latest dispatch time in Unix milliseconds. Expired cues go to Catch.</p>
+    <p>Play resumes paused playback. Restart current scene restarts that scene, including a scene within a playlist. Skip to previous/next scene applies to playlists. Live Data uses incoming data, Blank blanks output and Freeze holds the last frame. Fade Time is in milliseconds. With Persistent WebSocket, one command can wait up to 100 ms for a monitoring read to finish. Further commands are rejected as busy. Commands are never retried.</p>
+</script>
+<script type="text/html" data-help-name="pixlite-read">
+    <p>Reads <b>Controller status</b>, <b>Controller statistics</b>, <b>Controller capabilities</b> or <b>Scene and playlist files</b> on demand. Select the controller and send an input.</p>
+    <h3>Outputs</h3><p>payload contains the status or statistic object, device constants under dev, or file array. Statistics retain the controller's documented units and model-dependent fields. Missing or null readings are unavailable, not zero or healthy. observedAt is the response observation time, not a sensor sample time; successful polls can return retained readings. Errors, including a busy controller, go to Catch. Each input makes one observation; the node does not poll automatically.</p>
+</script>
+
+
+<script type="text/html" data-template-name="pixlite-statistics">
+<div class="form-row "><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div>
+<div class="form-row "><label for="node-input-controller">Controller</label><input type="text" id="node-input-controller"></div>
+<div class="form-row "><label for="node-input-polling">Polling</label><select id="node-input-polling"><option value="manual">On input only</option><option value="interval">Periodic, explicitly enabled</option></select></div>
+<div class="form-row "><label for="node-input-intervalMs">Interval (ms)</label><input type="number" id="node-input-intervalMs"></div>
+</script>
+<script type="text/html" data-template-name="pixlite-value">
+<div class="form-row "><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div>
+<div class="form-row pixlite-options-controller"><label for="node-input-optionsController">Options device</label><input id="node-input-optionsController"></div>
+<div class="form-row">
+    <button type="button" class="red-ui-button" id="pixlite-refresh-options">Refresh device options</button>
+    <span id="pixlite-options-source"></span>
+    <div id="pixlite-options-status" role="status"></div>
+</div>
+<div class="form-row "><label for="node-input-metric">Reading</label><select id="node-input-metric"></select></div>
+<div class="form-row pixlite-show-all-readings"><label for="pixlite-all-readings">Show all</label><input id="pixlite-all-readings" type="checkbox" style="width:auto"></div>
+<div class="form-row pixlite-value-index"><label for="node-input-index">Port / bank / row</label><input type="number" id="node-input-index"></div>
+<div class="form-row pixlite-value-index"><select id="pixlite-detected-index" aria-label="Detected port, bank or input"></select></div>
+<div class="form-row pixlite-value-universe"><label for="node-input-protocol">Protocol</label><select id="node-input-protocol"><option value="sACN">sACN</option><option value="artNet">Art-Net</option></select></div>
+<div class="form-row pixlite-value-universe"><label for="node-input-universe">Universe number</label><input type="number" id="node-input-universe"></div>
+<div class="form-row pixlite-value-universe"><select id="pixlite-detected-universe" aria-label="Detected universes"></select></div>
+<div id="pixlite-detected-universe-note">Showing the first 500 detected universes. Enter another number above.</div>
+<p class="pixlite-value-universe">Set the actual universe number to keep selection stable when rows change. Leave blank to select a row.</p><div class="form-row "><label for="node-input-units">Units</label><select id="node-input-units"><option value="engineering">V / A (where applicable)</option><option value="native">Native API units</option></select></div>
+<div class="form-row pixlite-value-counter"><label for="node-input-calculation">Counter result</label><select id="node-input-calculation"><option value="value">Total value</option><option value="delta">Change since previous observation</option><option value="rate">Change per second</option></select></div>
+</script>
+<script type="text/html" data-template-name="pixlite-health">
+<div class="form-row "><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div>
+<div class="form-row "><label for="node-input-comparison">Condition</label><select id="node-input-comparison"><option value="above">At or above threshold</option><option value="below">At or below threshold</option><option value="equals">Equal to state/text</option></select></div>
+<div class="form-row "><label for="node-input-warning">Warning threshold</label><input type="text" id="node-input-warning"></div>
+<div class="form-row "><label for="node-input-error">Error threshold</label><input type="text" id="node-input-error"></div>
+<div class="form-row "><label for="node-input-hysteresis">Hysteresis</label><input type="number" id="node-input-hysteresis"></div>
+<div class="form-row "><label for="node-input-sustainMs">Sustain (ms)</label><input type="number" id="node-input-sustainMs"></div>
+<div class="form-row "><label for="node-input-staleMs">Stale after (ms)</label><input type="number" id="node-input-staleMs"></div>
+<p>Thresholds use the reading’s output units. No vendor temperature or current limit is supplied. Blank warning disables that level.</p></script>
+<script type="text/html" data-template-name="pixlite-transfer">
+<div class="form-row "><label for="node-input-name">Name</label><input type="text" id="node-input-name"></div>
+<div class="form-row "><label for="node-input-controller">Controller</label><input type="text" id="node-input-controller"></div>
+<div class="form-row "><label for="node-input-action">Operation</label><select id="node-input-action"><option value="upload">Upload to microSD</option><option value="download">Download from microSD</option></select></div>
+<div class="form-row">
+    <button type="button" class="red-ui-button" id="pixlite-refresh-options">Refresh device options</button>
+    <select id="pixlite-detected-media" aria-label="Existing media" style="display:none"></select>
+    <div id="pixlite-options-status" role="status"></div>
+    <div id="pixlite-storage-detail"></div>
+</div>
+<div class="form-row "><label for="node-input-file">Filename</label><input type="text" id="node-input-file"></div>
+<p>Use an exact .scn or .pl filename, or leave blank and supply msg.filename. Existing names are refused.</p><div class="form-row "><label for="node-input-maxBytes">File limit (bytes)</label><input type="number" id="node-input-maxBytes"></div>
+<div class="form-row "><label for="node-input-timeoutMs">Job deadline (ms)</label><input type="number" id="node-input-timeoutMs"></div>
+</script>
+<script type="text/html" data-help-name="pixlite-statistics"><p>Reads one shared statistics snapshot for this controller configuration. Connect multiple Read value nodes to its first output. Only one collector is allowed per configuration.</p><p>Manual mode reads statistics only on input. Periodic mode starts after the configured interval and schedules the next poll after completion. Busy polls are rejected, never queued. The second output reports collection availability; Catch receives errors.</p><p>The snapshot contains statistics, capabilities, status, auxiliary-port configuration and section observation times. These are sequential reads, not an atomic sensor sample. A failed cycle emits no replacement snapshot.</p></script>
+<script type="text/html" data-help-name="pixlite-value"><p>Selects a typed reading from a statistics snapshot without contacting the controller. msg.payload contains value, unit, quality, identity and observation time. Reported means valid data, not healthy equipment.</p><p>Choose the bank, port, trigger or storage index where relevant. Universe number selects the reported universe identity; a blank number retains row selection. Unsupported and unavailable remain distinct from zero. Raw timeout flags do not imply a qualified lost/recovered polarity.</p><p>Counter change/rate needs two valid observations. A counter reset or clock change establishes a new baseline. Voltage/current conversion is explicit. Device observation time is not sensor sample time.</p></script>
+<script type="text/html" data-help-name="pixlite-health"><p>Classifies a PixLite reading using configurable warning/error conditions, hysteresis and sustain time. Output 1 carries every reading with health and quality; output 2 emits transitions, including recovery and stale data.</p><p>Numeric thresholds use the selected output units. Equality compares state/text. For an overcurrent event, compare power state with OvrCur. Do not treat fuseGood=false as universal overcurrent. A sustained transition requires another valid observation. Stale/unavailable data cannot clear an active fault.</p></script>
+<script type="text/html" data-help-name="pixlite-transfer"><p>Requires verified HTTPS. Upload accepts a nonempty Buffer in msg.payload, snapshots its bytes and refuses an existing filename. Playlists require referenced scene files to exist. Supply bytes using ordinary Node-RED file/HTTP nodes; this node does not fetch arbitrary URLs or write host files.</p><p>Output 2 reports jobId, stage, acknowledgedBytes and totalBytes. Upload becomes ready only after catalogue and exact-byte readback verification. Download returns an exact Buffer on output 1 with SHA-256 metadata in msg.pixlite. Supply msg.expectedSha256 to require an expected hash; otherwise verification is catalogue size only. The default limit is 16 MiB, configurable up to 64 MiB.</p><p>Errors reach Catch with stage/code/outcome. An interrupted upload may leave partial media. No automatic retry, resume, overwrite, delete or playback occurs. Catalogue checks cannot prevent a simultaneous external writer, so use unique deployment names. Send msg.cancel=true and the reported msg.jobId to cancel an owned job. Redeploy stops owned requests and suppresses late outputs.</p></script>

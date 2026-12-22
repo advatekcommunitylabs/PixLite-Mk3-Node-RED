@@ -1,0 +1,624 @@
+[
+  {
+    "id": "f1074efa9cd1f0f0",
+    "type": "tab",
+    "label": "ISAAC | Advatek PixLite Mk3 | Monitoring",
+    "disabled": true,
+    "info": "# ISAAC and Advatek PixLite Mk3 | Monitoring\n\nThis starting point is for ISAAC users with Advatek PixLite Mk3 controllers. In Manage palette, install @advatek-community-labs/node-red-pixlite-mk3 and @isaac-platform/isaac-node-red separately. Only the ISAAC examples require the second package.\n\nUse a protected test network. The bench used an external Node-RED 4.1.0 host, Node.js 22.17.1, @advatek-community-labs/node-red-pixlite-mk3 1.2.0, ISAAC nodes 3.4.4 and a separate OpenSSL 3.5.x executable. The ISAAC package includes a deprecated Axios dependency. Back up and stop earlier flows for the same controller or Events.\n\nUse one tab per controller. The first verified read identifies an A4-S, E4-S, E16-S, T8-S or T16X-S. We tested the A4-S and E16-S on hardware and simulated all five models. The flow sends readings to ISAAC without changing controller settings or playback. Use a dedicated external ISAAC module with a unique name and the default Is alive variable. The bench used controller API v1.10.\n\n1. Leave this tab disabled while you set up both connections.\n2. Stop any old flow for this unit first. In Read PixLite, edit My PixLite. Identify the controller and match its MAC to the label. Keep HTTPS on port 4443 with the Advatek certificate profile. Set the absolute path to OpenSSL. Leave polling on manual. Keep Persistent WebSocket selected. If the attraction tab already controls this unit, select its existing shared connection in Read PixLite instead of setting up another one. Use one statistics collector per controller.\r\n3. In ISAAC setup, edit the connection. Enter the full Workspace URL and external module ID. Use a trusted module that allows variable and heartbeat requests without a token. Keep the host on a protected network.\r\n4. Enable this tab and do a full deploy. Wait for WebSocket ready, then look for 6 variables or 15 on A4-S. The first read sets up the variables. A new reading then goes to ISAAC every 20 seconds. Use a full deploy after any connection changes.\r\n5. Check Is alive, Data quality and Last full read (UTC) together. Wait for the time to advance twice. Ignore green readings if the heartbeat stops or the time is 30 seconds old. Old values can stay visible if the host stops or the controller is offline at startup.\r\n\r\nOn the A4-S compare output power and current. An idle output can read 0 A. This example flags 6 A amber, 7 A red and a fuse trip or missing bank power red. On T-Series, check receivers separately. The links beside each row carry setup requests, readings and replies.",
+    "env": []
+  },
+  {
+    "id": "924e7fbe75bfb9bf",
+    "type": "group",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Connect the PixLite",
+    "style": {
+      "stroke": "#bbcbd4",
+      "fill": "#dbf0f8",
+      "fill-opacity": "0.58",
+      "label": false
+    },
+    "nodes": [
+      "f5c1de4f4f99827c",
+      "6744992c234e5a73",
+      "59fe281814b603f0",
+      "04920664abbbeeb5",
+      "af4289d7a39af24b",
+      "aa527f0ec0e9ba91",
+      "94a7112a67029ac8"
+    ],
+    "x": 12,
+    "y": 12,
+    "w": 900,
+    "h": 198
+  },
+  {
+    "id": "a85dc4f252c2a3bf",
+    "type": "group",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Troubleshooting",
+    "style": {
+      "stroke": "#bbcbd4",
+      "fill": "#f6efe1",
+      "fill-opacity": "0.58",
+      "label": false
+    },
+    "nodes": [
+      "576969bd1a386065",
+      "21dfe7b6afe1d1ee",
+      "1cc253d4ef55e8c6"
+    ],
+    "x": 12,
+    "y": 584,
+    "w": 900,
+    "h": 92
+  },
+  {
+    "id": "673cc4eca4fa346c",
+    "type": "group",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Check the readings",
+    "style": {
+      "stroke": "#bbcbd4",
+      "fill": "#d8f2e9",
+      "fill-opacity": "0.58",
+      "label": false
+    },
+    "nodes": [
+      "a2c673d10402fee4",
+      "73940d09f7d9c371",
+      "3182b12b28966b06",
+      "f46f803c2076ec0e",
+      "10840b1a6792333a"
+    ],
+    "x": 12,
+    "y": 404,
+    "w": 900,
+    "h": 166
+  },
+  {
+    "id": "229ca5bb89386a20",
+    "type": "group",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Connect ISAAC",
+    "style": {
+      "stroke": "#bbcbd4",
+      "fill": "#e3eefc",
+      "fill-opacity": "0.58",
+      "label": false
+    },
+    "nodes": [
+      "9115681a6ce5368f",
+      "2a2d16455a0454b2",
+      "4953553fd36de6e9",
+      "540b108c3bb2a883",
+      "49047a370c10a812",
+      "b05542281917536a",
+      "950cc0edffcdfced",
+      "292b920419915dce",
+      "64f4cf0dae6bd392",
+      "de410e7700000001",
+      "de410e7700000002"
+    ],
+    "x": 12,
+    "y": 224,
+    "w": 900,
+    "h": 166
+  },
+  {
+    "id": "f2ac6481983668a8",
+    "type": "pixlite-controller",
+    "z": "f1074efa9cd1f0f0",
+    "name": "My PixLite",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "expectedMac": "",
+    "timeoutMs": 7000,
+    "persistentWss": true,
+    "allowUpload": false
+  },
+  {
+    "id": "19c623dc1060c11e",
+    "type": "isaac-connection",
+    "z": "f1074efa9cd1f0f0",
+    "ipAddress": "",
+    "subsystemExternalId": "",
+    "accessToken": ""
+  },
+  {
+    "id": "9115681a6ce5368f",
+    "type": "comment",
+    "z": "f1074efa9cd1f0f0",
+    "name": "2   Open ISAAC setup and edit its connection",
+    "info": "Use the pencil to edit the shared ISAAC connection. The same node handles setup and readings. Enable the tab and do a full deploy.",
+    "x": 207,
+    "y": 255,
+    "wires": [],
+    "g": "229ca5bb89386a20"
+  },
+  {
+    "id": "2a2d16455a0454b2",
+    "type": "function",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Prepare variables",
+    "func": "// The first verified snapshot selects the profile. Never guess when offline.\nconst profile = flow.get(\"pixliteProfile\");\nif (!profile) return;\nconst { model, prefix } = profile;\n\n// The six common readings use the same references as the original downloads.\nconst catalogue = {};\nfunction add(key, label, description) {\n  catalogue[prefix + key] = {displayName: model + \" | \" + label, description};\n}\nadd(\"status\", \"Status\", \"What the controller reports.\");\nadd(\"cpu-c\", \"CPU (°C)\", \"Temperature of the processor.\");\nadd(\"mode\", \"Mode\", \"What the controller is doing now.\");\nadd(\"fps\", \"Input (fps)\", \"Zero is normal when the source is idle.\");\nadd(\"sample\", \"Last full read (UTC)\", \"Treat readings aged 30 seconds or more as stale.\");\nadd(\"quality\", \"Data quality\", \"Last sample only. Check Is alive and Last full read.\");\n\n// Only the A4-S profile reports a supply and individually protected outputs.\nif (model === \"A4-S\") {\n  add(\"supply-v\", \"Bank (V)\", \"Shared by all four outputs. Range 5 to 24 V.\");\n  for (let i = 1; i <= 4; i++) {\n    add(\"out\" + i, \"Out \" + i + \" power\", \"Active, fuse tripped or no bank power.\");\n    add(\"out\" + i + \"-a\", \"Out \" + i + \" (A)\", \"Amber from 6 A. Red from 7 A. Idle can be 0 A.\");\n  }\n}\n\n// ISAAC evaluates three groups in order: healthy, warning and fault.\n// Pair every reading with the heartbeat and data quality so a stopped host is visible.\nfunction healthRules(key, beat, quality, power) {\n  function expressions() {\n    const self = \"[`self`]\",\n      live = beat + \" == 1\",\n      offline = beat + \" != 1\";\n    if (key.endsWith(\"-quality\")) {\n      const faults = [\n        \"Read error\",\n        \"Wrong controller\",\n        \"Old sample\",\n        \"Update failed\",\n        \"Stale\"\n      ];\n      const error = faults.map((v) => self + ' == \"' + v + '\"').join(\" || \");\n      const warning = [\"Current\", ...faults]\n        .map((v) => self + ' != \"' + v + '\"')\n        .join(\" && \");\n      return [\n        [live + \" && \" + self + ' == \"Current\"'],\n        [live + \" && \" + warning],\n        [offline + \" || \" + error]\n      ];\n    }\n    const ready = live + \" && \" + quality + ' == \"Current\"';\n    const uncertain = offline + \" || \" + quality + ' != \"Current\"';\n    if (key.startsWith(\"pixlite-a4s-\")) {\n      const value = \"Number(\" + self + \")\";\n      if (/-out[1-4]$/.test(key)) {\n        const ok = self + ' == \"Power active\"',\n          fault = self + ' == \"Fuse tripped\" || ' + self + ' == \"No bank power\"';\n        return [\n          [ready + \" && \" + ok],\n          [\n            \"(\" +\n              uncertain +\n              \" || \" +\n              self +\n              ' != \"Power active\") && ' +\n              self +\n              ' != \"Fuse tripped\" && ' +\n              self +\n              ' != \"No bank power\"'\n          ],\n          [fault]\n        ];\n      }\n      if (/-out[1-4]-a$/.test(key)) {\n        const active = power + ' == \"Power active\"';\n        const fault = power + ' == \"Fuse tripped\" || ' + power + ' == \"No bank power\"';\n        return [\n          [ready + \" && \" + active + \" && \" + value + \" >= 0 && \" + value + \" < 6\"],\n          [\n            power +\n              ' != \"Fuse tripped\" && ' +\n              power +\n              ' != \"No bank power\" && ' +\n              value +\n              \" >= 0 && \" +\n              value +\n              \" < 7 && (\" +\n              uncertain +\n              \" || \" +\n              power +\n              ' != \"Power active\" || ' +\n              value +\n              \" >= 6)\"\n          ],\n          [fault + \" || \" + value + \" >= 7\"]\n        ];\n      }\n      if (key.endsWith(\"-supply-v\")) {\n        const valid = value + \" >= 5 && \" + value + \" <= 24\";\n        return [\n          [ready + \" && \" + valid],\n          [\"(\" + uncertain + \") && \" + valid],\n          [value + \" < 5 || \" + value + \" > 24\"]\n        ];\n      }\n    }\n    if (key.endsWith(\"-status\") || /-out[1-4]$/.test(key)) {\n      const [normal, fault] = key.endsWith(\"-status\")\n        ? [\"Normal\", \"Error\"]\n        : [\"Power active\", \"Fuse tripped\"];\n      return [\n        [ready + \" && \" + self + ' == \"' + normal + '\"'],\n        [\n          self +\n            ' != \"' +\n            fault +\n            '\" && (' +\n            uncertain +\n            \" || \" +\n            self +\n            ' != \"' +\n            normal +\n            '\")'\n        ],\n        [self + ' == \"' + fault + '\"']\n      ];\n    }\n    if (key.endsWith(\"-mode\"))\n      return [\n        [ready + \" && \" + self + ' != \"Testing\"'],\n        [uncertain + \" || \" + self + ' == \"Testing\"'],\n        []\n      ];\n    // No universal site limits. For measurements and time, health describes freshness only.\n    return [[ready], [uncertain], []];\n  }\n  const raw = expressions();\n  if (!key.startsWith(\"pixlite-a4s-\")) return raw;\n  // Keep ISAAC references unquoted. The live evaluator supplies typed values.\n  return raw.map((group) => group.map((line) => \"return (\" + line + \");\"));\n}\n// Responses return through the small link ports. Never replace an existing workspace variable.\nlet run = context.get(\"run\");\nconst fail = (reason) => {\n  context.set(\"run\", null);\n  flow.set(\"monitorReady\", false);\n  node.status({ fill: \"red\", shape: \"ring\", text: reason });\n  node.warn(\"ISAAC setup failed. \" + reason + \". Check the module and click Every 20 s.\");\n  return null;\n};\n// A new check lists existing variables first. Replies carry setupRun back to this node.\nif (!msg.setupRun) {\n  if (run && Date.now() - run.started < 30000) return null;\n  flow.set(\"monitorReady\", false);\n  run = { id: msg._msgid, started: Date.now(), pending: null };\n  context.set(\"run\", run);\n  node.status({ fill: \"blue\", shape: \"dot\", text: \"checking workspace\" });\n  setTimeout(() => {\n    if (context.get(\"run\")?.id === run.id) fail(\"Setup timed out\");\n  }, 30000);\n  return [{ setupRun: run.id, action: \"getAll\" }, null];\n}\nif (!run || run.id !== msg.setupRun) return null;\nif (msg.error || !(msg.statusCode >= 200 && msg.statusCode < 300))\n  return fail(\"Request rejected\");\nif (msg.action === \"getAll\") {\n  if (!Array.isArray(msg.payload)) return fail(\"Unexpected variable list\");\n  const existing = new Set(msg.payload.map((v) => v.externalRef));\n  run.pending = Object.keys(catalogue).filter((k) => !existing.has(k));\n  run.count = run.pending.length;\n  const listed = new Map(msg.payload.map((v) => [v.externalRef, v]));\n  const alive = listed.get(\"is_alive\");\n  // One writer per model and module. Use a unique module name across Workspaces.\n  if (!alive?.subsystemDisplayName) return fail(\"Check Is alive and module name\");\n  const slot = \"pixliteOwner_\" + model.replace(\"-\", \"\") + \"_\" +\n    Array.from(alive.subsystemDisplayName, c => c.codePointAt(0).toString(16)).join(\"_\");\n  const owner = global.get(slot);\n  if (owner && owner !== node.id) return fail(\"Duplicate model. Use a separate ISAAC module\");\n  if (context.get(\"slot\") && context.get(\"slot\") !== slot) return fail(\"Deploy the full flow\");\n  global.set(slot, node.id);\n  context.set(\"slot\", slot);\n  const safe = (s) =>\n    typeof s === \"string\" && /^[a-zA-Z0-9 _|()-]+$/.test(s) && s.trim().length > 0;\n  // Create Data quality first. Other rules refer to its display name.\n  run.pending.sort((a, b) => Number(b.endsWith(\"-quality\")) - Number(a.endsWith(\"-quality\")));\n  run.rules = {};\n  const refresh = {},\n    retained = {};\n  for (const key of Object.keys(catalogue)) {\n    const q = prefix + \"quality\";\n    const label = listed.has(q) ? listed.get(q).displayName : catalogue[q].displayName;\n    if (!safe(alive?.subsystemDisplayName) || !safe(alive?.displayName) || !safe(label)) {\n      if (listed.has(key)) continue;\n      return fail(\"Check module, heartbeat and data quality names\");\n    }\n    const reference = (name) => \"[`\" + alive.subsystemDisplayName + \".\" + name + \"`]\";\n    const paired = /-out[1-4]-a$/.test(key) ? key.slice(0, -2) : null;\n    const power = paired ? (listed.get(paired) || catalogue[paired]).displayName : null;\n    if (paired && !safe(power)) {\n      if (listed.has(key)) continue;\n      return fail(\"Check output power label\");\n    }\n    run.rules[key] = healthRules(\n      key,\n      reference(alive.displayName),\n      reference(label),\n      paired ? reference(power) : null\n    );\n    const prior = listed.get(key);\n    if (\n      key !== q &&\n      (!prior ||\n        (prior.healthEnabled &&\n          JSON.stringify(prior.healthRules) === JSON.stringify(run.rules[key])))\n    ) {\n      refresh[key] = true;\n      if (prior && prior.lastValue != null && prior.lastValue !== \"\")\n        retained[key] = prior.lastValue;\n    }\n  }\n  flow.set(\"healthRefresh\", refresh);\n  flow.set(\"retained\", retained);\n  // A restart can find an already healthy module. Keep the first complete\n  // update, but avoid sending every measurement twice in that case.\n  const previousQuality = msg.payload.find(v => Object.hasOwn(catalogue, v.externalRef)\n    && v.externalRef.endsWith(\"-quality\"));\n  flow.set(\"wasCurrent\", String(alive?.lastValue) === \"1\" && previousQuality?.lastValue === \"Current\");\n  // Recover last known sample times so a restart cannot make old readings current.\n  for (const item of msg.payload) {\n    if (Object.hasOwn(catalogue, item.externalRef) && item.externalRef.endsWith(\"-sample\")) {\n      const timestamp = Date.parse(item.lastValue);\n      if (Number.isFinite(timestamp)) flow.set(item.externalRef, timestamp);\n    }\n  }\n}\n// Send one request at a time. The second output starts the first poll when the list is empty.\nconst key = run.pending.shift();\nif (key) {\n  context.set(\"run\", run);\n  node.status({\n    fill: \"blue\",\n    shape: \"dot\",\n    text: \"creating \" + (run.count - run.pending.length) + \" of \" + run.count\n  });\n  return [\n    {\n      setupRun: run.id,\n      action: \"upsert\",\n      externalRef: key,\n      ...catalogue[key],\n      healthEnabled: true,\n      healthRules: run.rules[key],\n      payload: key.endsWith(\"-quality\") ? \"Awaiting first reading\" : \"\"\n    },\n    null\n  ];\n}\ncontext.set(\"run\", null);\nflow.set(\"monitorReady\", true);\nnode.status({\n  fill: \"green\",\n  shape: \"dot\",\n  text: Object.keys(catalogue).length + \" variables ready\"\n});\nreturn [null, { payload: Date.now() }];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "flow.set(\"monitorReady\", false);\ncontext.set(\"run\", null);\n",
+    "finalize": "const key = context.get(\"slot\"); if (key && global.get(key) === node.id) global.set(key, undefined); context.set(\"slot\", null);",
+    "libs": [],
+    "info": "Creates Data quality first so other alarm rules can refer to it. The lower output requests a fresh sample once setup is complete.",
+    "x": 345,
+    "y": 298,
+    "wires": [
+      [
+        "4953553fd36de6e9"
+      ],
+      [
+        "950cc0edffcdfced"
+      ]
+    ],
+    "g": "229ca5bb89386a20"
+  },
+  {
+    "id": "4953553fd36de6e9",
+    "type": "isaac variable",
+    "z": "f1074efa9cd1f0f0",
+    "name": "ISAAC setup",
+    "isaacConnection": "19c623dc1060c11e",
+    "action": "getAll",
+    "externalRef": "",
+    "displayName": "",
+    "description": "",
+    "value": null,
+    "tags": "",
+    "log": false,
+    "storeHistory": false,
+    "healthEnabled": false,
+    "healthGracePeriod": 0,
+    "healthRules": [],
+    "healthRulesString": "[]",
+    "composite": false,
+    "compositeDefinition": [],
+    "compositeDefinitionString": "[]",
+    "info": "Edit the connection here. Setup requests and value updates both use this connection.",
+    "x": 550,
+    "y": 298,
+    "wires": [
+      [
+        "de410e7700000001"
+      ]
+    ],
+    "g": "229ca5bb89386a20"
+  },
+  {
+    "id": "540b108c3bb2a883",
+    "type": "link out",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Setup reply",
+    "mode": "link",
+    "links": [
+      "49047a370c10a812"
+    ],
+    "x": 862,
+    "y": 270,
+    "wires": [],
+    "g": "229ca5bb89386a20",
+    "info": "",
+    "l": false
+  },
+  {
+    "id": "49047a370c10a812",
+    "type": "link in",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Setup reply",
+    "links": [
+      "540b108c3bb2a883"
+    ],
+    "x": 219,
+    "y": 350,
+    "wires": [
+      [
+        "2a2d16455a0454b2"
+      ]
+    ],
+    "g": "229ca5bb89386a20",
+    "info": ""
+  },
+  {
+    "id": "b05542281917536a",
+    "type": "catch",
+    "z": "f1074efa9cd1f0f0",
+    "name": "ISAAC errors",
+    "scope": [
+      "4953553fd36de6e9"
+    ],
+    "uncaught": false,
+    "x": 665,
+    "y": 350,
+    "wires": [
+      [
+        "de410e7700000001"
+      ]
+    ],
+    "g": "229ca5bb89386a20",
+    "info": "Route the error back to the function waiting for this reply."
+  },
+  {
+    "id": "f5c1de4f4f99827c",
+    "type": "inject",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Every 20 s",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "",
+    "payloadType": "date",
+    "once": true,
+    "onceDelay": 4,
+    "crontab": "",
+    "repeat": "20",
+    "x": 131,
+    "y": 114,
+    "wires": [
+      [
+        "59fe281814b603f0"
+      ]
+    ],
+    "g": "924e7fbe75bfb9bf",
+    "info": "Click once to read now. The timer also runs on deploy. Keep Read PixLite on manual polling."
+  },
+  {
+    "id": "a2c673d10402fee4",
+    "type": "comment",
+    "z": "f1074efa9cd1f0f0",
+    "name": "3   Check Last full read in ISAAC advances twice",
+    "info": "Wait for two new timestamps. A reading aged 30 seconds or more is stale even if its indicator is green.",
+    "x": 217,
+    "y": 435,
+    "wires": [],
+    "g": "673cc4eca4fa346c"
+  },
+  {
+    "id": "950cc0edffcdfced",
+    "type": "link out",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Fresh read",
+    "mode": "link",
+    "links": [
+      "6744992c234e5a73"
+    ],
+    "x": 365,
+    "y": 350,
+    "wires": [],
+    "g": "229ca5bb89386a20",
+    "info": "",
+    "l": false
+  },
+  {
+    "id": "6744992c234e5a73",
+    "type": "link in",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Fresh read",
+    "links": [
+      "950cc0edffcdfced"
+    ],
+    "x": 145,
+    "y": 165,
+    "wires": [
+      [
+        "59fe281814b603f0"
+      ]
+    ],
+    "g": "924e7fbe75bfb9bf",
+    "info": "",
+    "l": true
+  },
+  {
+    "id": "59fe281814b603f0",
+    "type": "pixlite-statistics",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Read PixLite",
+    "controller": "f2ac6481983668a8",
+    "polling": "manual",
+    "intervalMs": 20000,
+    "info": "Select the pencil beside My PixLite. Enter its IP address, identify the controller and check the MAC against the label. Keep port 4443, the Advatek certificate profile and manual polling. Enter the full OpenSSL 3.5.x path.",
+    "x": 345,
+    "y": 114,
+    "wires": [
+      [
+        "af4289d7a39af24b"
+      ],
+      [
+        "af4289d7a39af24b"
+      ]
+    ],
+    "g": "924e7fbe75bfb9bf"
+  },
+  {
+    "id": "73940d09f7d9c371",
+    "type": "function",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Health and alarms",
+    "func": "// The first verified snapshot selects the profile. Never guess when offline.\nconst profile = flow.get(\"pixliteProfile\");\nif (!profile) return;\nconst { model, prefix } = profile;\n// Only known fields leave this node. No controller addresses or raw responses are forwarded.\nconst a4 = model === \"A4-S\";\nconst now = Date.now();\nconst ttl = 30000;\nlet state = context.get(\"state\") || { cache: {}, last: flow.get(prefix + \"sample\") || 0 };\nfunction save() {\n  context.set(\"state\", state);\n}\nfunction show(colour, text) {\n  node.status({ fill: colour, shape: colour === \"green\" ? \"dot\" : \"ring\", text });\n}\nfunction failure(why) {\n  // A rejected measurement can leave a mix of new and old values in Workspace.\n  // Try the quality variable once. Never retry a failed warning recursively.\n  const canFlag = !state.batch?.pending?.quality;\n  state.cache = {};\n  delete state.next;\n  const retained = flow.get(\"retained\") || {};\n  for (const ref of Object.keys(retained)) if (ref.startsWith(prefix)) delete retained[ref];\n  flow.set(\"retained\", retained);\n  state.batch = null;\n  save();\n  show(\"red\", \"ISAAC update failed\");\n  node.warn(model + \" | ISAAC \" + why + \". Check the connection and variables.\");\n  if (canFlag)\n    begin(\n      {},\n      null,\n      state.last && Date.now() - state.last >= ttl ? \"Stale\" : \"Update failed\",\n      true\n    );\n}\n// An older timer must never mark a newer reading stale.\nfunction armExpiry(time) {\n  setTimeout(\n    () => {\n      const latest = context.get(\"state\");\n      if (!latest || latest.last !== time || latest.cache.quality === \"Stale\") return;\n      state = latest;\n      if (state.batch) {\n        state.expire = true;\n        save();\n        return;\n      }\n      begin({}, null, \"Stale\");\n    },\n    Math.max(1, time + ttl - Date.now())\n  );\n}\n// A slow connection can take a second per reply. Send up to four independent\n// readings together. Keep each power state ahead of its current. Wait for\n// acknowledgements on both sides of the timestamp and quality updates.\nfunction dispatch() {\n  const batch = state.batch;\n  if (!batch) return;\n  const pending = batch.pending ||= {};\n  const barrier = key => key === \"sample\" || key === \"quality\";\n  while (batch.todo.length && Object.keys(pending).length < 4) {\n    const index = batch.todo.findIndex(([key],i) => {\n      if (barrier(key)) return i === 0;\n      const earlier = batch.todo.slice(0,i);\n      if (earlier.some(([other]) => barrier(other))) return false;\n      return !Object.hasOwn(pending,key) &&\n        !(/-a$/.test(key) && (Object.hasOwn(pending,key.slice(0,-2)) ||\n          earlier.some(([other]) => other === key.slice(0,-2))));\n    });\n    if (index < 0 || pending.sample || pending.quality) break;\n    const [key, value] = batch.todo[index];\n    if (barrier(key) && Object.keys(pending).length) break;\n    batch.todo.splice(index,1);\n    const tag = ++batch.ticket;\n    pending[key] = {tag,value};\n    save();\n    node.send({\n      batchId: batch.id,\n      ticket: tag,\n      action: \"updateValue\",\n      externalRef: prefix + key,\n      payload: value\n    });\n  }\n  if (Object.keys(pending).length || batch.todo.length) return;\n  state.batch = null;\n  if (batch.sample) {\n    state.last = batch.sample;\n    flow.set(prefix + \"sample\", state.last);\n    armExpiry(state.last);\n  }\n  const expired = state.expire && state.last && Date.now() - state.last >= ttl;\n  state.expire = false;\n  save();\n  if (expired && batch.quality !== \"Stale\") {\n    begin({}, null, \"Stale\");\n    return;\n  }\n  reportHealth(batch.quality, state.cache, show);\n  const next = state.next;\n  if (next) {\n    delete state.next;\n    save();\n    if (next.sample && (next.sample <= state.last || Date.now() - next.sample >= ttl)) return;\n    begin(next.values, next.sample, next.quality);\n  }\n}\n\n// Editor feedback only. ISAAC evaluates the alarm rules in Prepare variables.\nfunction reportHealth(quality, values, show) {\n  const alarm = a4 ? powerAlarm(values) : null;\n  if (quality !== \"Current\") {\n    const reason = quality.split(\" | \")[0];\n    const failed = [\"Read error\", \"Wrong controller\", \"Old sample\", \"Update failed\", \"Stale\"];\n    const label = reason === \"Update failed\" ? \"ISAAC update failed\" : reason;\n    // A missing reading doesn't clear the last trip. Label it as historical.\n    const last = alarm?.[1].startsWith(\"Trip on\") ? \" · last \" + alarm[1] : \"\";\n    show(failed.includes(reason) || last ? \"red\" : \"yellow\", label + last);\n    return;\n  }\n  if (values.status === \"Error\") return show(\"red\", \"Controller error\");\n  if (alarm) return show(...alarm);\n  if (values.status === \"Testing\" || values.mode === \"Testing\")\n    return show(\"yellow\", \"Testing\");\n  show(\"green\", \"Current · \" + values[\"cpu-c\"] + \" °C\");\n}\n\nfunction powerAlarm(values) {\n  // The A4-S has one supply bank. Read a fuse's state before interpreting amps.\n  const outputs = [1, 2, 3, 4];\n  const tripped = outputs.filter((i) => values[\"out\" + i] === \"Fuse tripped\");\n  if (tripped.length) return [\"red\", \"Trip on \" + tripped.join(\", \")];\n  if (outputs.some((i) => values[\"out\" + i] === \"No bank power\")) {\n    return [\"red\", \"No bank power\"];\n  }\n\n  // Check every red condition before reporting an amber one on a different port.\n  const bank = values[\"supply-v\"];\n  if (bank < 5 || bank > 24) return [\"red\", \"Bank at \" + bank + \" V\"];\n  const amps = (i) => values[\"out\" + i + \"-a\"];\n  const highest = outputs.reduce((a, b) => (amps(b) > amps(a) ? b : a));\n  const current = amps(highest);\n  if (current >= 6) {\n    return [current >= 7 ? \"red\" : \"yellow\", \"Out \" + highest + \" at \" + current + \" A\"];\n  }\n}\n\n// Only changed values need a write. A complete sample still advances the timestamp.\nfunction begin(values, sample, quality, flagging = false) {\n  // Only keep the newest observation. Commands never enter this queue.\n  if (state.batch) {\n    state.next = { values, sample, quality };\n    save();\n    return;\n  }\n  const alreadyCurrent = !state.wrote && sample && quality === \"Current\" && flow.get(\"wasCurrent\");\n  state.wrote = true;\n  // The paired current must follow power transitions even when it stays at zero.\n  // A fuse can trip while current stays at zero. Recheck the current alarm too.\n  const powerChanged = (key) =>\n    /-a$/.test(key) &&\n    Object.hasOwn(values, key.slice(0, -2)) &&\n    values[key.slice(0, -2)] !== state.cache[key.slice(0, -2)];\n  const todo = Object.entries(values).filter(\n    ([key, value]) => state.cache[key] !== value || powerChanged(key)\n  );\n  // A complete timestamp is never sent before the measurements are acknowledged.\n  if (sample) todo.push([\"sample\", new Date(sample).toISOString()]);\n  if (state.cache.quality !== quality) {\n    // Warn before publishing a partial sample. Clear the warning only after a complete one.\n    if (sample) todo.push([\"quality\", quality]);\n    else todo.unshift([\"quality\", quality]);\n    // ISAAC evaluates a row on its own write. Refresh only rows with our rules.\n    // Keep the original time and measurements. Never loop on a rejected write.\n    if (quality !== \"Update failed\" && !flagging && !alreadyCurrent) {\n      const refresh = flow.get(\"healthRefresh\") || {};\n      const prior = flow.get(\"retained\") || {};\n      for (const ref of Object.keys(refresh)) {\n        if (!ref.startsWith(prefix)) continue;\n        const key = ref.slice(prefix.length);\n        if (\n          !sample &&\n          Object.hasOwn(values, key) &&\n          (values[key] !== state.cache[key] || powerChanged(key))\n        )\n          continue;\n        const value =\n          sample && key === \"sample\"\n            ? new Date(sample).toISOString()\n            : (values[key] ?? state.cache[key] ?? prior[ref]);\n        if (value != null && value !== \"\") todo.push([key, value]);\n      }\n    }\n  }\n  state.serial = (state.serial || 0) + 1;\n  const id = String(Date.now()) + \"-\" + state.serial + \"-\" + msg._msgid;\n  state.batch = { id, todo, sample, quality, ticket: 0 };\n  if (todo.length)\n    setTimeout(\n      () => {\n        state = context.get(\"state\");\n        if (state?.batch?.id === id) failure(\"timed out\");\n      },\n      Math.min(28000, Math.max(9500, 2500 + todo.length * 1000))\n    );\n  dispatch();\n}\n// Acknowledgements and scoped Catch messages return on this row's link.\nif (msg.batchId) {\n  const b = state.batch;\n  if (!b || b.id !== msg.batchId || !msg.externalRef?.startsWith(prefix)) return;\n  const key = msg.externalRef.slice(prefix.length);\n  const item = b.pending?.[key];\n  if (!item || item.tag !== msg.ticket) return;\n  if (msg.error || !(msg.statusCode >= 200 && msg.statusCode < 300)) {\n    failure(\"rejected \" + key);\n    return;\n  }\n  state.cache[key] = item.value;\n  delete b.pending[key];\n  dispatch();\n  return;\n}\n// A poll can arrive while a previous set of writes is still in progress.\nif (!state.started) {\n  state.started = now;\n  if (state.last) armExpiry(state.last);\n}\nconst p = msg.payload;\nconst old = state.last && now - state.last >= ttl;\nfunction unavailable(reason) {\n  begin({}, null, old ? \"Stale\" : reason);\n}\nif (p?.quality === \"identity-error\") {\n  unavailable(\"Wrong controller\");\n  return;\n}\nif (p?.kind !== \"pixlite-snapshot\" || p.quality !== \"reported\") {\n  unavailable(p?.quality === \"paused\" ? \"Read paused\" : \"Read error\");\n  return;\n}\nconst c = p.capabilities || {};\nif (\n  (c.prodName || msg.pixlite?.model) !== \"PixLite \" + model + \" Mk3\" ||\n  (a4 && (c.pwrOut !== true || c.pixPorts !== 4))\n) {\n  node.warn(model + \" | Check the selected controller model.\");\n  unavailable(\"Wrong controller\");\n  return;\n}\nconst observed = Date.parse(p.observedAt);\nif (\n  !Number.isFinite(observed) ||\n  observed > now + 1000 ||\n  now - observed >= ttl ||\n  observed <= state.last\n) {\n  unavailable(\"Old sample\");\n  return;\n}\nconst values = {},\n  missing = [];\n// Keep the old value when a field is absent. Zero is a real measurement.\nfunction take(key, value, valid, scale = 1) {\n  if (!valid) missing.push(key);\n  else values[key] = scale === 1 ? value : value / scale;\n}\nconst s = p.statistic || {},\n  device = s.dev || {},\n  status = p.status || {};\ntake(\"status\", status.status, [\"Normal\", \"Testing\", \"Error\"].includes(status.status));\nconst modes = {\n  live: \"Live\",\n  testData: \"Testing\",\n  playback: \"Playback\",\n  record: \"Recording\"\n};\ntake(\"mode\", modes[status.mode], Object.hasOwn(modes, status.mode));\ntake(\"cpu-c\", device.temp?.current, Number.isFinite(device.temp?.current));\nconst nonnegative = (n) => Number.isSafeInteger(n) && n >= 0;\ntake(\"fps\", s.pixData?.inFrmRate, nonnegative(s.pixData?.inFrmRate));\nif (a4) {\n  const mv = device.bankVolt?.[0];\n  take(\"supply-v\", mv, nonnegative(mv), 1000);\n  const out = s.pixPwrOuts || {};\n  const labels = { Good: \"Power active\", Inactv: \"No bank power\", OvrCur: \"Fuse tripped\" };\n  for (let i = 0; i < 4; i++) {\n    const key = \"out\" + (i + 1),\n      stat = out.stat?.[i],\n      ma = out.current?.[i];\n    take(key, labels[stat], Object.hasOwn(labels, stat));\n    take(key + \"-a\", ma, nonnegative(ma), 1000);\n  }\n}\n// Quality names any missing fields. Never let an unrelated temperature refresh a fuse.\nif (missing.length) {\n  const note = old ? \"Stale\" : \"Incomplete | Missing \" + missing.join(\", \");\n  begin(values, null, note);\n} else {\n  begin(values, observed, \"Current\");\n}\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "context.set(\"state\", null);\n",
+    "finalize": "",
+    "libs": [],
+    "info": "Only complete readings advance the timestamp. The A4-S reports a missing bank or tripped fuse even when current is zero. The editor status is a quick check. ISAAC evaluates the rules set in Prepare variables.",
+    "x": 345,
+    "y": 478,
+    "wires": [
+      [
+        "3182b12b28966b06"
+      ]
+    ],
+    "g": "673cc4eca4fa346c"
+  },
+  {
+    "id": "3182b12b28966b06",
+    "z": "f1074efa9cd1f0f0",
+    "g": "673cc4eca4fa346c",
+    "type": "link out",
+    "name": "Send to ISAAC",
+    "links": [
+      "de410e7700000002"
+    ],
+    "mode": "link",
+    "wires": [],
+    "l": true,
+    "x": 590,
+    "y": 478
+  },
+  {
+    "id": "292b920419915dce",
+    "type": "link out",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Update reply",
+    "mode": "link",
+    "links": [
+      "f46f803c2076ec0e"
+    ],
+    "x": 862,
+    "y": 330,
+    "wires": [],
+    "g": "229ca5bb89386a20",
+    "info": "",
+    "l": false
+  },
+  {
+    "id": "f46f803c2076ec0e",
+    "type": "link in",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Update reply",
+    "links": [
+      "292b920419915dce"
+    ],
+    "x": 219,
+    "y": 530,
+    "wires": [
+      [
+        "73940d09f7d9c371"
+      ]
+    ],
+    "g": "673cc4eca4fa346c",
+    "info": ""
+  },
+  {
+    "id": "576969bd1a386065",
+    "type": "comment",
+    "z": "f1074efa9cd1f0f0",
+    "name": "4   If a read fails, open Debug",
+    "info": "Check the address, MAC, certificate settings and ISAAC module ID. See the tab notes for setup.",
+    "x": 157,
+    "y": 626,
+    "wires": [],
+    "g": "a85dc4f252c2a3bf"
+  },
+  {
+    "id": "21dfe7b6afe1d1ee",
+    "type": "catch",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Read errors",
+    "scope": [
+      "59fe281814b603f0",
+      "af4289d7a39af24b"
+    ],
+    "uncaught": false,
+    "x": 521,
+    "y": 626,
+    "wires": [
+      [
+        "1cc253d4ef55e8c6"
+      ]
+    ],
+    "g": "a85dc4f252c2a3bf",
+    "info": "Only controller or identification errors appear here."
+  },
+  {
+    "id": "1cc253d4ef55e8c6",
+    "type": "debug",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Check PixLite",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "error",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 745,
+    "y": 626,
+    "wires": [],
+    "g": "a85dc4f252c2a3bf",
+    "info": "Open the Debug sidebar for the error details."
+  },
+  {
+    "id": "04920664abbbeeb5",
+    "type": "comment",
+    "z": "f1074efa9cd1f0f0",
+    "g": "924e7fbe75bfb9bf",
+    "name": "1   Open Read PixLite and edit its connection",
+    "x": 207,
+    "y": 44,
+    "wires": [],
+    "info": "# ISAAC and Advatek PixLite Mk3 | Monitoring\n\nThis starting point is for ISAAC users with Advatek PixLite Mk3 controllers. In Manage palette, install @advatek-community-labs/node-red-pixlite-mk3 and @isaac-platform/isaac-node-red separately. Only the ISAAC examples require the second package.\n\nUse a protected test network. The bench used an external Node-RED 4.1.0 host, Node.js 22.17.1, @advatek-community-labs/node-red-pixlite-mk3 1.2.0, ISAAC nodes 3.4.4 and a separate OpenSSL 3.5.x executable. The ISAAC package includes a deprecated Axios dependency. Back up and stop earlier flows for the same controller or Events.\n\nUse one tab per controller. The first verified read identifies an A4-S, E4-S, E16-S, T8-S or T16X-S. We tested the A4-S and E16-S on hardware and simulated all five models. The flow sends readings to ISAAC without changing controller settings or playback. Use a dedicated external ISAAC module with a unique name and the default Is alive variable. The bench used controller API v1.10.\n\n1. Leave this tab disabled while you set up both connections.\n2. Stop any old flow for this unit first. In Read PixLite, edit My PixLite. Identify the controller and match its MAC to the label. Keep HTTPS on port 4443 with the Advatek certificate profile. Set the absolute path to OpenSSL. Leave polling on manual. Keep Persistent WebSocket selected. If the attraction tab already controls this unit, select its existing shared connection in Read PixLite instead of setting up another one. Use one statistics collector per controller.\r\n3. In ISAAC setup, edit the connection. Enter the full Workspace URL and external module ID. Use a trusted module that allows variable and heartbeat requests without a token. Keep the host on a protected network.\r\n4. Enable this tab and do a full deploy. Wait for WebSocket ready, then look for 6 variables or 15 on A4-S. The first read sets up the variables. A new reading then goes to ISAAC every 20 seconds. Use a full deploy after any connection changes.\r\n5. Check Is alive, Data quality and Last full read (UTC) together. Wait for the time to advance twice. Ignore green readings if the heartbeat stops or the time is 30 seconds old. Old values can stay visible if the host stops or the controller is offline at startup.\r\n\r\nOn the A4-S compare output power and current. An idle output can read 0 A. This example flags 6 A amber, 7 A red and a fuse trip or missing bank power red. On T-Series, check receivers separately. The links beside each row carry setup requests, readings and replies."
+  },
+  {
+    "id": "af4289d7a39af24b",
+    "type": "function",
+    "z": "f1074efa9cd1f0f0",
+    "name": "Check model",
+    "func": "// The statistics node checks the certificate and configured MAC. Match the\n// snapshot to that MAC and stay with the first controller until a full deploy.\nconst p = msg.payload, meta = msg.pixlite;\nconst profile = flow.get(\"pixliteProfile\");\nconst ready = flow.get(\"monitorReady\");\nif (context.get(\"locked\")) return;\nfunction stop(reason) {\n    node.status({fill:\"red\", shape:\"ring\", text:reason});\n    node.error(reason, msg);\n    if (!profile) return;\n    context.set(\"locked\", true);\n    if (ready) return [null, {payload:{quality:\"identity-error\"}}];\n}\nif (!p?.controllerId || meta?.controllerId !== p.controllerId ||\n    meta.action !== \"snapshot\" || (profile && profile.reader !== p.controllerId))\n    return stop(\"Check the PixLite reader\");\nif (p.quality === \"paused\" || p.quality === \"unavailable\") {\n    node.status({fill:\"yellow\", shape:\"ring\", text:\"Waiting for PixLite\"});\n    if (ready) return [null, msg];\n    return;\n}\nif (p.kind !== \"pixlite-snapshot\" || p.quality !== \"reported\" || p.apiMinor !== 10)\n    return stop(\"Check firmware and API v1.10\");\nconst dev = p.capabilities || {};\nconst models = [\"A4-S\", \"E4-S\", \"E16-S\", \"T8-S\", \"T16X-S\"];\nconst model = models.find(m => meta.model === \"PixLite \" + m + \" Mk3\");\nif (!model || (dev.prodName && dev.prodName !== meta.model))\n    return stop(\"Check the Mk3 model\");\nconst normal = s => String(s || \"\").replace(/[:-]/g,\"\").toUpperCase();\nconst mac = normal(p.deviceId);\nif (!/^[A-F0-9]{12}$/.test(mac) || normal(dev.macAddr) !== mac ||\n    (profile && (profile.mac !== mac || profile.model !== model)))\n    return stop(\"Controller identity changed\");\nif (model === \"A4-S\" && (dev.pwrOut !== true || dev.pixPorts !== 4))\n    return stop(\"Check A4-S output capabilities\");\nif (!profile) {\n    const age = Date.now() - Date.parse(p.observedAt);\n    if (!(age >= -1000 && age < 30000)) return stop(\"Wait for a current reading\");\n    const prefix = \"pixlite-\" + model.replace(\"-\",\"\").toLowerCase() + \"-01-\";\n    flow.set(\"pixliteProfile\", {model,prefix,mac,reader:p.controllerId});\n}\n// One output starts setup. The other takes fresh readings to the dashboard.\nnode.status({fill:ready ? \"green\" : \"blue\", shape:\"dot\", text:model});\nreturn ready ? [null, msg] : [{payload:true}, null];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "flow.set(\"monitorReady\", false); flow.set(\"pixliteProfile\", null); context.set(\"locked\", false);",
+    "finalize": "",
+    "libs": [],
+    "info": "The first complete read identifies the controller. A change of identity stops updates until the next full deploy.",
+    "x": 553,
+    "y": 114,
+    "wires": [
+      [
+        "aa527f0ec0e9ba91"
+      ],
+      [
+        "94a7112a67029ac8"
+      ]
+    ],
+    "g": "924e7fbe75bfb9bf",
+    "outputLabels": [
+      "Set up once",
+      "Readings"
+    ]
+  },
+  {
+    "id": "aa527f0ec0e9ba91",
+    "type": "link out",
+    "mode": "link",
+    "z": "f1074efa9cd1f0f0",
+    "g": "924e7fbe75bfb9bf",
+    "x": 755,
+    "y": 71,
+    "name": "First read",
+    "l": true,
+    "wires": [],
+    "links": [
+      "64f4cf0dae6bd392"
+    ]
+  },
+  {
+    "id": "64f4cf0dae6bd392",
+    "type": "link in",
+    "z": "f1074efa9cd1f0f0",
+    "g": "229ca5bb89386a20",
+    "x": 118,
+    "y": 298,
+    "name": "First read",
+    "l": true,
+    "wires": [
+      [
+        "2a2d16455a0454b2"
+      ]
+    ],
+    "links": [
+      "aa527f0ec0e9ba91"
+    ]
+  },
+  {
+    "id": "94a7112a67029ac8",
+    "type": "link out",
+    "mode": "link",
+    "z": "f1074efa9cd1f0f0",
+    "g": "924e7fbe75bfb9bf",
+    "x": 755,
+    "y": 114,
+    "name": "Readings",
+    "l": true,
+    "wires": [],
+    "links": [
+      "10840b1a6792333a"
+    ]
+  },
+  {
+    "id": "10840b1a6792333a",
+    "type": "link in",
+    "z": "f1074efa9cd1f0f0",
+    "g": "673cc4eca4fa346c",
+    "x": 118,
+    "y": 478,
+    "name": "Readings",
+    "l": true,
+    "wires": [
+      [
+        "73940d09f7d9c371"
+      ]
+    ],
+    "links": [
+      "94a7112a67029ac8"
+    ]
+  },
+  {
+    "id": "de410e7700000001",
+    "z": "f1074efa9cd1f0f0",
+    "g": "229ca5bb89386a20",
+    "type": "switch",
+    "name": "Replies",
+    "property": "batchId",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "null"
+      },
+      {
+        "t": "else"
+      }
+    ],
+    "checkall": "false",
+    "repair": false,
+    "outputs": 2,
+    "x": 735,
+    "y": 298,
+    "wires": [
+      [
+        "540b108c3bb2a883"
+      ],
+      [
+        "292b920419915dce"
+      ]
+    ],
+    "outputLabels": [
+      "Setup",
+      "Readings"
+    ],
+    "info": "Return each reply to the function that sent the request."
+  },
+  {
+    "id": "de410e7700000002",
+    "z": "f1074efa9cd1f0f0",
+    "g": "229ca5bb89386a20",
+    "type": "link in",
+    "name": "Send readings",
+    "links": [
+      "3182b12b28966b06"
+    ],
+    "wires": [
+      [
+        "4953553fd36de6e9"
+      ]
+    ],
+    "x": 448,
+    "y": 350
+  }
+]

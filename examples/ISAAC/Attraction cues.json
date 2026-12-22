@@ -1,0 +1,383 @@
+[
+  {
+    "id": "ec0a110000000000",
+    "type": "tab",
+    "disabled": true,
+    "label": "ISAAC | Advatek PixLite Mk3 | Attraction cues",
+    "env": [],
+    "info": "# ISAAC and Advatek PixLite Mk3 | Attraction cues\n\nThis starting point is for ISAAC users with Advatek PixLite Mk3 controllers. In Manage palette, install @advatek-community-labs/node-red-pixlite-mk3 and @isaac-platform/isaac-node-red separately. Only the ISAAC examples require the second package.\n\nUse a protected test network. The bench used an external Node-RED 4.1.0 host, Node.js 22.17.1, @advatek-community-labs/node-red-pixlite-mk3 1.2.0, ISAAC nodes 3.4.4 and a separate OpenSSL 3.5.x executable. The ISAAC package includes a deprecated Axios dependency. Back up and stop earlier flows for the same controller or Events.\n\nUse six ISAAC Events to control two rooms independently. This example interrupts existing playback. Rehearse between shows with local control available. Leave the tab disabled until setup is complete.\n\n1. Open ISAAC Schedule. Enter the Workspace URL and external Node-RED module ID. Restrict access to trusted operators. Schedule uses unencrypted TCP port 8099. Synchronise both clocks. The flow skips duplicate or out-of-order cues, cues four seconds old or older and cues more than 250 ms early.\n2. Open Play in each room. Identify the controller and check its MAC against the label. Use Operator access, HTTPS port 4443, the Advatek certificate profile and the absolute OpenSSL path. Leave Persistent WebSocket selected. Use one shared PixLite connection per room for all commands, status and any optional monitoring.\n3. Check the scene on each SD card. Lava Cavern uses 01 Warm Embers.scn on an A4-S. Aurora Gallery uses 01 Aurora Bloom.scn on an E16-S. The JSON contains no media. To use a different local file, change the filename in both Play and the matching Verify function. Check the layout and power limits first.\n4. Create only the missing Events on your ISAAC module. Use these exact commands.\n\n| Room | Play | Blackout | Return to Live |\n| --- | --- | --- | --- |\n| Lava Cavern | lava.play | lava.blackout | lava.live |\n| Aurora Gallery | aurora.play | aurora.blackout | aurora.live |\n\n5. Enable the tab, do a full deploy and wait for WebSocket ready on both units. Check the live source. In ISAAC book Return to Live first, then Play 40 seconds before it and Blackout 20 seconds before it. Confirm each result in Debug and check the lights.\n\nPlay loops. Blackout holds a blank image. The end of a booking does not return control to the live source. A new cue can wait up to 100 ms for monitoring. If a command fails, check the actual state before sending a new Event. There is no automatic replay. Reserve these commands for the intended Events. The Schedule node can substitute the current time for a missing timestamp and omits the original item type. This example is unsuitable for frame-accurate cues or safety functions."
+  },
+  {
+    "id": "ec0a110000000001",
+    "type": "isaac-connection",
+    "z": "ec0a110000000000",
+    "ipAddress": "",
+    "subsystemExternalId": "",
+    "accessToken": ""
+  },
+  {
+    "id": "ec0a110000000002",
+    "type": "comment",
+    "z": "ec0a110000000000",
+    "name": "1   Connect ISAAC and check the six Event commands",
+    "x": 240,
+    "y": 40,
+    "wires": [],
+    "info": "# ISAAC and Advatek PixLite Mk3 | Attraction cues\n\nThis starting point is for ISAAC users with Advatek PixLite Mk3 controllers. In Manage palette, install @advatek-community-labs/node-red-pixlite-mk3 and @isaac-platform/isaac-node-red separately. Only the ISAAC examples require the second package.\n\nUse a protected test network. The bench used an external Node-RED 4.1.0 host, Node.js 22.17.1, @advatek-community-labs/node-red-pixlite-mk3 1.2.0, ISAAC nodes 3.4.4 and a separate OpenSSL 3.5.x executable. The ISAAC package includes a deprecated Axios dependency. Back up and stop earlier flows for the same controller or Events.\n\nUse six ISAAC Events to control two rooms independently. This example interrupts existing playback. Rehearse between shows with local control available. Leave the tab disabled until setup is complete.\n\n1. Open ISAAC Schedule. Enter the Workspace URL and external Node-RED module ID. Restrict access to trusted operators. Schedule uses unencrypted TCP port 8099. Synchronise both clocks. The flow skips duplicate or out-of-order cues, cues four seconds old or older and cues more than 250 ms early.\n2. Open Play in each room. Identify the controller and check its MAC against the label. Use Operator access, HTTPS port 4443, the Advatek certificate profile and the absolute OpenSSL path. Leave Persistent WebSocket selected. Use one shared PixLite connection per room for all commands, status and any optional monitoring.\n3. Check the scene on each SD card. Lava Cavern uses 01 Warm Embers.scn on an A4-S. Aurora Gallery uses 01 Aurora Bloom.scn on an E16-S. The JSON contains no media. To use a different local file, change the filename in both Play and the matching Verify function. Check the layout and power limits first.\n4. Create only the missing Events on your ISAAC module. Use these exact commands.\n\n| Room | Play | Blackout | Return to Live |\n| --- | --- | --- | --- |\n| Lava Cavern | lava.play | lava.blackout | lava.live |\n| Aurora Gallery | aurora.play | aurora.blackout | aurora.live |\n\n5. Enable the tab, do a full deploy and wait for WebSocket ready on both units. Check the live source. In ISAAC book Return to Live first, then Play 40 seconds before it and Blackout 20 seconds before it. Confirm each result in Debug and check the lights.\n\nPlay loops. Blackout holds a blank image. The end of a booking does not return control to the live source. A new cue can wait up to 100 ms for monitoring. If a command fails, check the actual state before sending a new Event. There is no automatic replay. Reserve these commands for the intended Events. The Schedule node can substitute the current time for a missing timestamp and omits the original item type. This example is unsuitable for frame-accurate cues or safety functions."
+  },
+  {
+    "id": "ec0a110000000003",
+    "type": "isaac schedule",
+    "z": "ec0a110000000000",
+    "name": "ISAAC Schedule",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "ec0a110000000004"
+      ]
+    ],
+    "isaacConnection": "ec0a110000000001",
+    "prerollWarning": 0,
+    "upcomingCount": 0,
+    "upcomingTime": 0,
+    "useIfModifiedSince": false
+  },
+  {
+    "id": "ec0a110000000004",
+    "type": "function",
+    "z": "ec0a110000000000",
+    "name": "Check cue and time",
+    "x": 380,
+    "y": 100,
+    "wires": [
+      [
+        "ec0a110000000011"
+      ],
+      [
+        "ec0a110000000012"
+      ],
+      [
+        "ec0a110000000013"
+      ],
+      [
+        "ec0a110000000021"
+      ],
+      [
+        "ec0a110000000022"
+      ],
+      [
+        "ec0a110000000023"
+      ]
+    ],
+    "func": "// Accept only these six commands. Never use incoming text as a filename.\nconst keys = [\"lava.play\",\"lava.blackout\",\"lava.live\",\"aurora.play\",\"aurora.blackout\",\"aurora.live\"];\nconst p = msg.payload;\nif (msg.topic !== \"item\" || !p || \"endTime\" in Object(p)) return;\nconst i = keys.indexOf(p.command);\nif (i < 0) return;\nconst t = Date.parse(p.startTime), age = Date.now() - t;\nconst zone = i < 3 ? 0 : 1;\nconst last = context.get(\"last\") || [0,0];\nif (!Number.isFinite(t) || t < context.get(\"since\") || age < -250 || age >= 4000 || t <= last[zone]) {\n    node.warn(\"Skipped old, duplicate or mistimed cue\"); return;\n}\nlast[zone] = t;\ncontext.set(\"last\", last);\nnode.status({fill:\"blue\",shape:\"dot\",text:p.command});\nreturn keys.map((key,j)=> i === j ? {cue:key,start:t,pixlite:{expiresAt:t+4000},payload:{}} : null);",
+    "outputs": 6,
+    "initialize": "context.set(\"since\",Date.now()); context.set(\"last\",[0,0]);",
+    "finalize": "",
+    "libs": [],
+    "timeout": 0,
+    "noerr": 0,
+    "outputLabels": [
+      "Lava play",
+      "Lava blackout",
+      "Lava live",
+      "Aurora play",
+      "Aurora blackout",
+      "Aurora live"
+    ]
+  },
+  {
+    "id": "ec0a110000000010",
+    "type": "pixlite-controller",
+    "name": "A4-S Lava Cavern",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "persistentWss": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "expectedMac": "",
+    "timeoutMs": 20000,
+    "allowUpload": false
+  },
+  {
+    "id": "ec0a110000000017",
+    "type": "comment",
+    "z": "ec0a110000000000",
+    "name": "2   Lava Cavern | A4-S",
+    "x": 665,
+    "y": 148,
+    "wires": [],
+    "info": "Open Play and edit the shared controller. Wait for WebSocket ready before testing. Match the MAC to the unit. Check 01 Warm Embers.scn is on the card. The three commands and status check share this connection. Play loops until another command takes over."
+  },
+  {
+    "id": "ec0a110000000011",
+    "type": "pixlite-command",
+    "z": "ec0a110000000000",
+    "name": "Play | A4-S",
+    "x": 650,
+    "y": 184,
+    "wires": [
+      [
+        "ec0a110000000014"
+      ]
+    ],
+    "controller": "ec0a110000000010",
+    "action": "scene",
+    "file": "01 Warm Embers.scn",
+    "count": 0,
+    "fadeMs": 0,
+    "usePayload": false
+  },
+  {
+    "id": "ec0a110000000012",
+    "type": "pixlite-command",
+    "z": "ec0a110000000000",
+    "name": "Blackout | A4-S",
+    "x": 650,
+    "y": 240,
+    "wires": [
+      [
+        "ec0a110000000014"
+      ]
+    ],
+    "controller": "ec0a110000000010",
+    "action": "blank",
+    "file": "",
+    "count": 0,
+    "fadeMs": 0,
+    "usePayload": false
+  },
+  {
+    "id": "ec0a110000000013",
+    "type": "pixlite-command",
+    "z": "ec0a110000000000",
+    "name": "Return to Live | A4-S",
+    "x": 650,
+    "y": 296,
+    "wires": [
+      [
+        "ec0a110000000014"
+      ]
+    ],
+    "controller": "ec0a110000000010",
+    "action": "live",
+    "file": "",
+    "count": 0,
+    "fadeMs": 0,
+    "usePayload": false
+  },
+  {
+    "id": "ec0a110000000014",
+    "type": "pixlite-read",
+    "z": "ec0a110000000000",
+    "name": "Read A4-S",
+    "x": 895,
+    "y": 240,
+    "wires": [
+      [
+        "ec0a110000000015"
+      ]
+    ],
+    "controller": "ec0a110000000010",
+    "action": "status"
+  },
+  {
+    "id": "ec0a110000000015",
+    "type": "function",
+    "z": "ec0a110000000000",
+    "name": "Verify A4-S",
+    "x": 1085,
+    "y": 240,
+    "wires": [
+      [
+        "ec0a110000000016"
+      ]
+    ],
+    "func": "// Report the controller's actual mode after each command.\nconst s=msg.payload, p=s?.params;\n// A controller error is signalled by the presence of err, even if its value is empty.\nconst state=s?.state;\nconst validState=state!==null && typeof state===\"object\" && !Array.isArray(state) &&\n  !Object.prototype.hasOwnProperty.call(state,\"err\");\nconst wanted=msg.cue.split(\".\")[1];\nconst ok=msg.pixlite?.model===\"PixLite A4-S Mk3\" && s?.status===\"Normal\" &&\n  (wanted===\"live\" ? s.mode===\"live\" : s.mode===\"playback\" && validState &&\n  (wanted===\"blackout\" ? p?.op===\"Blank\" : wanted===\"play\" && state.paus===false && p?.op===\"File\" && p.file===\"01 Warm Embers.scn\" && p.cnt===0));\nnode.status({fill:ok?\"green\":\"red\",shape:\"dot\",text:ok?msg.cue:\"Check output\"});\nreturn {payload:{cue:msg.cue,confirmed:ok,mode:s?.mode,operation:p?.op,file:p?.file}};",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "timeout": 0,
+    "noerr": 0
+  },
+  {
+    "id": "ec0a110000000016",
+    "type": "debug",
+    "z": "ec0a110000000000",
+    "name": "A4-S result",
+    "x": 1280,
+    "y": 240,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "console": false,
+    "tostatus": false
+  },
+  {
+    "id": "ec0a110000000020",
+    "type": "pixlite-controller",
+    "name": "E16-S Aurora Gallery",
+    "host": "",
+    "port": 4443,
+    "secure": true,
+    "persistentWss": true,
+    "tlsProfile": "advatek",
+    "ca": "",
+    "opensslPath": "",
+    "expectedMac": "",
+    "timeoutMs": 20000,
+    "allowUpload": false
+  },
+  {
+    "id": "ec0a110000000027",
+    "type": "comment",
+    "z": "ec0a110000000000",
+    "name": "3   Aurora Gallery | E16-S",
+    "x": 665,
+    "y": 378,
+    "wires": [],
+    "info": "Open Play and edit the shared controller. Wait for WebSocket ready before testing. Match the MAC to the unit. Check 01 Aurora Bloom.scn is on the card. The three commands and status check share this connection. Play loops until another command takes over."
+  },
+  {
+    "id": "ec0a110000000021",
+    "type": "pixlite-command",
+    "z": "ec0a110000000000",
+    "name": "Play | E16-S",
+    "x": 650,
+    "y": 414,
+    "wires": [
+      [
+        "ec0a110000000024"
+      ]
+    ],
+    "controller": "ec0a110000000020",
+    "action": "scene",
+    "file": "01 Aurora Bloom.scn",
+    "count": 0,
+    "fadeMs": 0,
+    "usePayload": false
+  },
+  {
+    "id": "ec0a110000000022",
+    "type": "pixlite-command",
+    "z": "ec0a110000000000",
+    "name": "Blackout | E16-S",
+    "x": 650,
+    "y": 470,
+    "wires": [
+      [
+        "ec0a110000000024"
+      ]
+    ],
+    "controller": "ec0a110000000020",
+    "action": "blank",
+    "file": "",
+    "count": 0,
+    "fadeMs": 0,
+    "usePayload": false
+  },
+  {
+    "id": "ec0a110000000023",
+    "type": "pixlite-command",
+    "z": "ec0a110000000000",
+    "name": "Return to Live | E16-S",
+    "x": 650,
+    "y": 526,
+    "wires": [
+      [
+        "ec0a110000000024"
+      ]
+    ],
+    "controller": "ec0a110000000020",
+    "action": "live",
+    "file": "",
+    "count": 0,
+    "fadeMs": 0,
+    "usePayload": false
+  },
+  {
+    "id": "ec0a110000000024",
+    "type": "pixlite-read",
+    "z": "ec0a110000000000",
+    "name": "Read E16-S",
+    "x": 895,
+    "y": 470,
+    "wires": [
+      [
+        "ec0a110000000025"
+      ]
+    ],
+    "controller": "ec0a110000000020",
+    "action": "status"
+  },
+  {
+    "id": "ec0a110000000025",
+    "type": "function",
+    "z": "ec0a110000000000",
+    "name": "Verify E16-S",
+    "x": 1085,
+    "y": 470,
+    "wires": [
+      [
+        "ec0a110000000026"
+      ]
+    ],
+    "func": "// Report the controller's actual mode after each command.\nconst s=msg.payload, p=s?.params;\n// A controller error is signalled by the presence of err, even if its value is empty.\nconst state=s?.state;\nconst validState=state!==null && typeof state===\"object\" && !Array.isArray(state) &&\n  !Object.prototype.hasOwnProperty.call(state,\"err\");\nconst wanted=msg.cue.split(\".\")[1];\nconst ok=msg.pixlite?.model===\"PixLite E16-S Mk3\" && s?.status===\"Normal\" &&\n  (wanted===\"live\" ? s.mode===\"live\" : s.mode===\"playback\" && validState &&\n  (wanted===\"blackout\" ? p?.op===\"Blank\" : wanted===\"play\" && state.paus===false && p?.op===\"File\" && p.file===\"01 Aurora Bloom.scn\" && p.cnt===0));\nnode.status({fill:ok?\"green\":\"red\",shape:\"dot\",text:ok?msg.cue:\"Check output\"});\nreturn {payload:{cue:msg.cue,confirmed:ok,mode:s?.mode,operation:p?.op,file:p?.file}};",
+    "outputs": 1,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "timeout": 0,
+    "noerr": 0
+  },
+  {
+    "id": "ec0a110000000026",
+    "type": "debug",
+    "z": "ec0a110000000000",
+    "name": "E16-S result",
+    "x": 1280,
+    "y": 470,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "console": false,
+    "tostatus": false
+  },
+  {
+    "id": "ec0a110000000030",
+    "type": "catch",
+    "z": "ec0a110000000000",
+    "name": "Cue errors",
+    "x": 670,
+    "y": 620,
+    "wires": [
+      [
+        "ec0a110000000031"
+      ]
+    ],
+    "scope": null,
+    "uncaught": false
+  },
+  {
+    "id": "ec0a110000000031",
+    "type": "debug",
+    "z": "ec0a110000000000",
+    "name": "Check failed cue",
+    "x": 910,
+    "y": 620,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "complete": "error.message",
+    "targetType": "msg",
+    "console": false,
+    "tostatus": false
+  }
+]
