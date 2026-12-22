@@ -20,8 +20,8 @@
     "type": "comment",
     "z": "ec0a110000000000",
     "name": "1   Connect ISAAC and check the six Event commands",
-    "x": 240,
-    "y": 40,
+    "x": 230,
+    "y": 220,
     "wires": [],
     "info": "# ISAAC and Advatek PixLite Mk3 | Attraction cues\n\nThis starting point is for ISAAC users with Advatek PixLite Mk3 controllers. In Manage palette, install @advatek-community-labs/node-red-pixlite-mk3 and @isaac-platform/isaac-node-red separately. Only the ISAAC examples require the second package.\n\nUse a protected test network. The bench used an external Node-RED 4.1.0 host, Node.js 22.17.1, @advatek-community-labs/node-red-pixlite-mk3 1.2.0, ISAAC nodes 3.4.4 and a separate OpenSSL 3.5.x executable. The ISAAC package includes a deprecated Axios dependency. Back up and stop earlier flows for the same controller or Events.\n\nUse six ISAAC Events to control two rooms independently. This example interrupts existing playback. Rehearse between shows with local control available. Leave the tab disabled until setup is complete.\n\n1. Open ISAAC Schedule. Enter the Workspace URL and external Node-RED module ID. Restrict access to trusted operators. Schedule uses unencrypted TCP port 8099. Synchronise both clocks. The flow skips duplicate or out-of-order cues, cues four seconds old or older and cues more than 250 ms early.\n2. Open Play in each room. Identify the controller and check its MAC against the label. Use Operator access, HTTPS port 4443, the Advatek certificate profile and the absolute OpenSSL path. Leave Persistent WebSocket selected. Use one shared PixLite connection per room for all commands, status and any optional monitoring.\n3. Check the scene on each SD card. Lava Cavern uses 01 Warm Embers.scn on an A4-S. Aurora Gallery uses 01 Aurora Bloom.scn on an E16-S. The JSON contains no media. To use a different local file, change the filename in both Play and the matching Verify function. Check the layout and power limits first.\n4. Create only the missing Events on your ISAAC module. Use these exact commands.\n\n| Room | Play | Blackout | Return to Live |\n| --- | --- | --- | --- |\n| Lava Cavern | lava.play | lava.blackout | lava.live |\n| Aurora Gallery | aurora.play | aurora.blackout | aurora.live |\n\n5. Enable the tab, do a full deploy and wait for WebSocket ready on both units. Check the live source. In ISAAC book Return to Live first, then Play 40 seconds before it and Blackout 20 seconds before it. Confirm each result in Debug and check the lights.\n\nPlay loops. Blackout holds a blank image. The end of a booking does not return control to the live source. A new cue can wait up to 100 ms for monitoring. If a command fails, check the actual state before sending a new Event. There is no automatic replay. Reserve these commands for the intended Events. The Schedule node can substitute the current time for a missing timestamp and omits the original item type. This example is unsuitable for frame-accurate cues or safety functions."
   },
@@ -30,8 +30,8 @@
     "type": "isaac schedule",
     "z": "ec0a110000000000",
     "name": "ISAAC Schedule",
-    "x": 140,
-    "y": 100,
+    "x": 120,
+    "y": 300,
     "wires": [
       [
         "ec0a110000000004"
@@ -48,8 +48,8 @@
     "type": "function",
     "z": "ec0a110000000000",
     "name": "Check cue and time",
-    "x": 380,
-    "y": 100,
+    "x": 350,
+    "y": 300,
     "wires": [
       [
         "ec0a110000000011"
@@ -106,8 +106,8 @@
     "type": "comment",
     "z": "ec0a110000000000",
     "name": "2   Lava Cavern | A4-S",
-    "x": 665,
-    "y": 148,
+    "x": 735,
+    "y": 40,
     "wires": [],
     "info": "Open Play and edit the shared controller. Wait for WebSocket ready before testing. Match the MAC to the unit. Check 01 Warm Embers.scn is on the card. The three commands and status check share this connection. Play loops until another command takes over."
   },
@@ -116,8 +116,8 @@
     "type": "pixlite-command",
     "z": "ec0a110000000000",
     "name": "Play | A4-S",
-    "x": 650,
-    "y": 184,
+    "x": 735,
+    "y": 100,
     "wires": [
       [
         "ec0a110000000014"
@@ -135,8 +135,8 @@
     "type": "pixlite-command",
     "z": "ec0a110000000000",
     "name": "Blackout | A4-S",
-    "x": 650,
-    "y": 240,
+    "x": 735,
+    "y": 160,
     "wires": [
       [
         "ec0a110000000014"
@@ -154,8 +154,8 @@
     "type": "pixlite-command",
     "z": "ec0a110000000000",
     "name": "Return to Live | A4-S",
-    "x": 650,
-    "y": 296,
+    "x": 735,
+    "y": 220,
     "wires": [
       [
         "ec0a110000000014"
@@ -173,8 +173,8 @@
     "type": "pixlite-read",
     "z": "ec0a110000000000",
     "name": "Read A4-S",
-    "x": 895,
-    "y": 240,
+    "x": 970,
+    "y": 160,
     "wires": [
       [
         "ec0a110000000015"
@@ -188,8 +188,8 @@
     "type": "function",
     "z": "ec0a110000000000",
     "name": "Verify A4-S",
-    "x": 1085,
-    "y": 240,
+    "x": 1160,
+    "y": 160,
     "wires": [
       [
         "ec0a110000000016"
@@ -208,8 +208,8 @@
     "type": "debug",
     "z": "ec0a110000000000",
     "name": "A4-S result",
-    "x": 1280,
-    "y": 240,
+    "x": 1355,
+    "y": 160,
     "wires": [],
     "active": true,
     "tosidebar": true,
@@ -238,8 +238,8 @@
     "type": "comment",
     "z": "ec0a110000000000",
     "name": "3   Aurora Gallery | E16-S",
-    "x": 665,
-    "y": 378,
+    "x": 735,
+    "y": 350,
     "wires": [],
     "info": "Open Play and edit the shared controller. Wait for WebSocket ready before testing. Match the MAC to the unit. Check 01 Aurora Bloom.scn is on the card. The three commands and status check share this connection. Play loops until another command takes over."
   },
@@ -248,8 +248,8 @@
     "type": "pixlite-command",
     "z": "ec0a110000000000",
     "name": "Play | E16-S",
-    "x": 650,
-    "y": 414,
+    "x": 735,
+    "y": 410,
     "wires": [
       [
         "ec0a110000000024"
@@ -267,7 +267,7 @@
     "type": "pixlite-command",
     "z": "ec0a110000000000",
     "name": "Blackout | E16-S",
-    "x": 650,
+    "x": 735,
     "y": 470,
     "wires": [
       [
@@ -286,8 +286,8 @@
     "type": "pixlite-command",
     "z": "ec0a110000000000",
     "name": "Return to Live | E16-S",
-    "x": 650,
-    "y": 526,
+    "x": 735,
+    "y": 530,
     "wires": [
       [
         "ec0a110000000024"
@@ -305,7 +305,7 @@
     "type": "pixlite-read",
     "z": "ec0a110000000000",
     "name": "Read E16-S",
-    "x": 895,
+    "x": 970,
     "y": 470,
     "wires": [
       [
@@ -320,7 +320,7 @@
     "type": "function",
     "z": "ec0a110000000000",
     "name": "Verify E16-S",
-    "x": 1085,
+    "x": 1160,
     "y": 470,
     "wires": [
       [
@@ -340,7 +340,7 @@
     "type": "debug",
     "z": "ec0a110000000000",
     "name": "E16-S result",
-    "x": 1280,
+    "x": 1355,
     "y": 470,
     "wires": [],
     "active": true,
@@ -355,8 +355,8 @@
     "type": "catch",
     "z": "ec0a110000000000",
     "name": "Cue errors",
-    "x": 670,
-    "y": 620,
+    "x": 125,
+    "y": 550,
     "wires": [
       [
         "ec0a110000000031"
@@ -370,8 +370,8 @@
     "type": "debug",
     "z": "ec0a110000000000",
     "name": "Check failed cue",
-    "x": 910,
-    "y": 620,
+    "x": 350,
+    "y": 550,
     "wires": [],
     "active": true,
     "tosidebar": true,

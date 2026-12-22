@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- Separate the two rooms in the ISAAC Attraction cues example so each set of three wires is easier to follow. Only node positions changed.
+
 ## 1.2.1
 
 - Add optional Monitoring and Attraction cues examples for ISAAC users with Advatek PixLite Mk3.

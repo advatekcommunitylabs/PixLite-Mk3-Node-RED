@@ -57,28 +57,17 @@ for connection settings and error handling.
 
 ## PixLite examples
 
-Open **Menu > Import > Examples > @advatek-community-labs/node-red-pixlite-mk3**.
-These seven flows work without ISAAC. Start with **01 Manual controls** for a
-read-only connection check. The weekday schedule imports **enabled**. Review
-the times and the Node-RED host's time zone before deploying.
-
-| Example | What to try |
-| --- | --- |
-| [01 Manual controls](examples/01%20Manual%20controls.json) | Press **Read status** and check **A4 status** in Debug before trying playback. |
-| [02 Sensor input](examples/02%20Sensor%20input.json) | Use **Occupied** and **Vacant** to play and pause a scene. |
-| [03 Weekday schedule](examples/03%20Weekday%20schedule.json) | Play a playlist at 18:00 and return to Live Data at 23:00 on weekdays. |
-| [04 Two controllers](examples/04%20Two%20controllers.json) | Press **Run both** and check the feedback for each controller separately. |
-| [05 Statistics monitoring](examples/05%20Statistics%20monitoring.json) | Press **Read statistics** to see all reported values and temperature events. |
-| [06 Selected statistics](examples/06%20Selected%20statistics.json) | Press **Read controller** to share one reading across several monitors. |
-| [07 File transfer](examples/07%20File%20transfer.json) | Download a file or upload and verify a new one. Uploads require Administrator access. |
+The [seven standard examples](docs/EXAMPLES.md) cover manual controls, a sensor,
+a weekday schedule, two controllers, statistics, selected readings and file transfer.
+They work without ISAAC. The weekday schedule imports enabled. Check its 18:00
+and 23:00 times before deploying.
 
 ## Optional ISAAC examples
 
 These starting points are for ISAAC users with Advatek PixLite Mk3.
 Install `@isaac-platform/isaac-node-red` separately and open the **ISAAC** folder
 in the PixLite examples. Both flows import disabled. Read the setup notes in
-each flow tab before enabling it. Use a protected network. The Schedule node
-uses unencrypted TCP on port 8099.
+each flow tab before enabling it.
 
 | Example | What it does | Node-RED Flow Library |
 | --- | --- | --- |
