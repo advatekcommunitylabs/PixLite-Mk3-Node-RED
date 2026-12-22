@@ -1,6 +1,6 @@
 # Getting started
 
-Use a commissioned PixLite Mk3 with scenes or playlists already stored on it.
+Use a commissioned PixLite Mk3. For playback, store a scene or playlist on the controller first.
 
 ## Install
 
@@ -13,6 +13,8 @@ npm install @advatek-community-labs/node-red-pixlite-mk3 --ignore-scripts
 
 Start Node-RED 4.x or 5.0.9 with that directory, then open
 **Menu > Import > Examples > the PixLite package**.
+The seven standard flows work with PixLite alone. For the separate
+[ISAAC examples](EXAMPLES.md#isaac), install `@isaac-platform/isaac-node-red` first.
 
 ## Connect
 

@@ -1,19 +1,32 @@
 # Example flows
 
-Import from **Menu > Import > Examples > the PixLite package**.
-Configure the blank controller connection using [Getting started](GETTING-STARTED.md)
-and replace Welcome/Evening with content stored on your device.
+## First connection check
+
+1. In **Menu > Import > Examples**, open **@advatek-community-labs/node-red-pixlite-mk3**
+   and import **01 Manual controls**.
+2. Open the **Read status** node, edit the controller using the pencil and
+   follow [Getting started](GETTING-STARTED.md). Save and deploy.
+3. Open **Debug** and click the button beside **Read status**. Look for
+   **A4 status**. A4 is an example label and can represent any PixLite Mk3.
+4. Click **Read media** to list scenes and playlists under **Available media**.
+   Before trying playback, replace Welcome and Evening with files on your device.
+
+Both reads leave playback unchanged. If the controller reports an error, check
+**Errors and unknown outcomes** before sending another command.
+
+## Standard examples
+
 The seven examples below need no additional node package.
 
 | Example | Try it | Result |
 | --- | --- | --- |
-| 01 Manual controls | Trigger scene, playlist or playback controls | Acknowledgement followed by status; Read media runs separately |
-| 02 Sensor input | Occupied / Vacant | Boolean true plays Welcome; false pauses playback |
-| 03 Weekday schedule | Review times, then deploy or press Inject | Evening at 18:00; Live Data at 23:00, Monday to Friday |
-| 04 Two controllers | Run both | A4 plays Welcome; E16 plays Evening, with separate feedback |
-| 05 Statistics monitoring | Read statistics / Read capabilities separately | Raw statistics, temperature threshold changes, recovery and missing-observation detection |
-| 06 Selected statistics | Read one shared snapshot | Multiple typed readings, health transitions and stale detection |
-| 07 File transfer | Configure source/destination, then upload or download | Progress, exact-byte upload verification and Catch errors |
+| [01 Manual controls](../examples/01%20Manual%20controls.json) | Trigger scene, playlist or playback controls | Acknowledgement followed by status; Read media runs separately |
+| [02 Sensor input](../examples/02%20Sensor%20input.json) | Occupied / Vacant | Boolean true plays Welcome; false pauses playback |
+| [03 Weekday schedule](../examples/03%20Weekday%20schedule.json) | Review times, then deploy or press Inject | Evening at 18:00; Live Data at 23:00, Monday to Friday |
+| [04 Two controllers](../examples/04%20Two%20controllers.json) | Run both | A4 plays Welcome; E16 plays Evening, with separate feedback |
+| [05 Statistics monitoring](../examples/05%20Statistics%20monitoring.json) | Read statistics / Read capabilities separately | Raw statistics, temperature threshold changes, recovery and missing-observation detection |
+| [06 Selected statistics](../examples/06%20Selected%20statistics.json) | Read one shared snapshot | Multiple typed readings, health transitions and stale detection |
+| [07 File transfer](../examples/07%20File%20transfer.json) | Configure source/destination, then upload or download | Progress, exact-byte upload verification and Catch errors |
 
 ## ISAAC
 
@@ -22,15 +35,17 @@ Install `@isaac-platform/isaac-node-red` separately in **Manage palette**.
 Open the **ISAAC** folder in the PixLite examples. Both flows import disabled.
 Follow the flow tab notes on a protected network before enabling either flow.
 
-- **Monitoring** sends readings to ISAAC every 20 seconds. Check **Is alive**,
+- [Monitoring](../examples/ISAAC/Monitoring.json) sends readings to ISAAC every 20 seconds. Check **Is alive**,
   **Data quality** and **Last full read (UTC)** together.
-- **Attraction cues** uses scheduled Events to play a scene, select Blank or
+- [Attraction cues](../examples/ISAAC/Attraction%20cues.json) uses scheduled Events to play a scene, select Blank or
   return to Live Data in two rooms. Supply your own scenes and schedule the
   return to Live Data explicitly.
 
 Use one shared PixLite connection per controller across both flows.
 
 ## Selected statistics
+
+The menu entry **06 Selected statistics** opens a tab called **06 Shared monitoring**.
 
 One **Read statistics** collector feeds passive **Read value** blocks for
 power, frame rate, temperature, storage and mode. Configure one controller and

@@ -40,15 +40,20 @@ With Persistent WebSocket enabled, check for read-only startup and no replay.
 Assess package, development and consumer-host dependencies separately;
 repository overrides do not patch another host.
 
-For monitoring, validate authored fixtures against the approved schema bundle:
+If you have the PixLite API JSON schemas, check the monitoring fixtures against them.
 
 ~~~sh
-node scripts/check-statistic-schemas.js /path/to/approved/json-schema
+node scripts/check-statistic-schemas.js /path/to/json-schema
 ~~~
 
-The checker reports source hashes. Internal schema bundles and device evidence
-stay outside the distributable package. Schema tests do not replace hardware
-testing against a recorded firmware build.
+The checker reports schema hashes. Keep credentials, device captures and local
+test data out of commits. Record the firmware version for hardware tests.
+
+## Example flows
+
+Keep standalone PixLite examples in `examples/` and optional ISAAC flows in
+`examples/ISAAC/`. Export ISAAC flows disabled with blank connections. Verify
+that a clean PixLite installation lists both sets without installing ISAAC.
 
 ## Development preview
 
